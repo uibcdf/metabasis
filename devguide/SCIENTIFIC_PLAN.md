@@ -3,173 +3,235 @@
 ## 1. Mission and scientific objectives
 
 **Metabasis** (*μετάβασις*, transition) provides a rigorous, high-performance
-framework for studying the topology, thermodynamics, memory structure, and
-kinetics of dynamical systems by mapping stochastic trajectories onto
-**transition networks** and operating directly on the graph.
+framework for studying the topology, thermodynamics, diffusion, memory
+structure, and kinetics of dynamical systems by mapping stochastic trajectories
+onto **weighted, directed transition networks** and operating directly on the
+graph.
 
 Its primary objectives are:
 
-1. **Unify graph-first network topology and spectral transition theory** under
-   one clean abstraction (`TransitionNetwork`): support both direct topological
-   basin discovery on microscopic Conformational Markov Networks (CMNs;
-   Prada-Gracia et al., 2009) and spectral Markov State Model (MSM) / PCCA+ /
-   Transition Path Theory (TPT) workflows on the exact same object.
-2. **Treat Markovianity as a measurable regime, not an untested assumption**:
+1. **Graph-first representation**: make the sparse weighted directed graph
+   (`TransitionNetwork`) the primary mathematical and computational object from
+   the outset—never starting from dense matrices—exposing algebraic sparse-matrix
+   views only when spectral or linear-system solvers need them.
+2. **Unify the major graph-based free-energy landscape schools** on that shared
+   network substrate:
+   - Conformational Markov Networks (CMN), **Stochastic Steepest Descent
+     (SSD)** (classic PLoS 2009 reference + next-generation improved SSD), and
+     free-energy / temporal basin hierarchies (Prada-Gracia et al., 2009).
+   - **Disconnectivity graphs** (nodal percolation and equilibrium max-flow /
+     min-cut), **cut-based free-energy profiles (cFEP)**, and
+     **coordinate-dependent diffusion $D(x)$ / natural coordinates / diffusive
+     optimality tests** (Becker & Karplus; Wales; Krivov & Karplus; Rao &
+     Caflisch).
+   - **Spectral MSM, PCCA+, exact MFPT, Transition Path Theory (TPT)**,
+     continuous-time master-equation **`RateNetwork`** views, non-Markovian
+     **core sets / milestoning / HMM**, and multi-ensemble **dTRAM / TRAM**
+     (Noé, Prinz, Chodera, Vanden-Eijnden, Wu).
+3. **Treat Markovianity as a measurable regime, not an untested assumption**:
    separate equilibrium/topological properties (which require detailed balance
    but not Markovianity) from dynamical propagation (which must be qualified
-   with memory and Chapman–Kolmogorov diagnostics), and provide first-class
-   non-Markovian models when memory persists.
-3. **Deliver an independently maintained, Python 3.14+ / Rust-accelerated
-   alternative** to archived (`PyEMMA`) or heavy C++/ML-coupled external
-   stacks, while supporting optional numerical cross-validation against
-   `deeptime`.
-4. **Stay strictly domain-agnostic**: accept discrete state trajectories,
-   grid/cell discretizations, or transition/count matrices from any stochastic
-   process (synthetic Langevin dynamics, biomolecular MD via `LandscapeMT`,
-   statistical physics, complex networks, or teaching).
+   with Shannon-entropy memory $R_\tau$, Chapman–Kolmogorov $D_{\mathrm{KL}}$,
+   implied timescales, and Krivov diffusive scaling).
+4. **Stay strictly molecule-agnostic yet self-sufficient for numeric time
+   series**: include generic numeric **TICA / VAMP** and clustering alongside
+   regular-grid and core-set discretization, without importing `molsysmt` or
+   molecular file formats.
+5. **Deliver modern interactive visualization** (D3.js / web widgets for
+   exploring networks, disconnectivity graphs, dendrograms, and reactive
+   fluxes in Jupyter and the browser) alongside publication-grade `matplotlib`
+   figures.
 
 ---
 
-## 2. Core mathematical object: the Transition Network
+## 2. Core mathematical objects
 
-Given one or more discrete-state time series $\{x^{(r)}_t\}$ sampled at a
-physical or reduced lag interval $\Delta t$ (with optional trajectory/frame
-weights and explicit segment boundaries), Metabasis constructs a weighted,
-directed **Transition Network**:
+### 2.1 Discrete-time `TransitionNetwork` (primary object)
+Given one or more discrete-state time series $\{x^{(r)}_t\}$ sampled at a lag
+interval $\Delta t$ (with optional frame/trajectory weights and explicit
+segment boundaries), Metabasis constructs a sparse, weighted, directed
+**Transition Network** defined mathematically as in Prada-Gracia et al. (2009):
 
-$$G(\Delta t) = \big(V,\; E,\; \mathbf{P},\; \mathbf{S}(\Delta t)\big),$$
+$$G(\Delta t) = \big(V,\; E,\; \{P_i\}_{i \in V},\; \{P_{ij}\}_{(j \to i) \in E}\big),$$
 
 where:
 - **Nodes** $i \in V = \{1, \dots, N\}$ represent microscopic cells,
-  microstates, or milestones (carrying stationary or empirical occupation
-  weights $P_i$ with $\sum_i P_i = 1$).
-- **Directed weighted edges** $(j \to i) \in E$ carry transition counts
-  $C_{ij}(\Delta t)$ and column-stochastic (or row-stochastic, with an explicit
-  documented convention) transition probabilities $S_{ij}(\Delta t) = P(i, t+\Delta t \mid j, t)$,
-  including self-loops $S_{ii}$.
-- **Detailed balance** $S_{ij} P_j = S_{ji} P_i$ defines the reversible
-  equilibrium regime; non-reversible / driven networks are also representable
-  explicitly rather than silently symmetrized.
+  microstates, or milestones carrying normalized occupation weights $P_i > 0$
+  ($\sum_{i \in V} P_i = 1$).
+- **Directed edges** $(j \to i) \in E$ store observed transition counts
+  $C_{j \to i}(\Delta t)$ and transition probabilities $P_{ij} = P(i, t+\Delta t \mid j, t)$
+  satisfying $\sum_{i : (j \to i) \in E} P_{ij} = 1$, including self-loops
+  $P_{ii}$.
+- **Detailed balance** $P_{ji} P_i = P_{ij} P_j$ defines the reversible
+  equilibrium regime; driven / non-reversible networks retain their exact
+  asymmetric edge weights without silent symmetrization.
+- **Lazy algebraic views**: sparse matrices (column-stochastic $\mathbf{S}$
+  matching Prada-Gracia Eq. 1 $\vec{v}(t+\Delta t) = \mathbf{S}\vec{v}(t)$, or
+  row-stochastic $\mathbf{T} = \mathbf{S}^\top$) are materialized lazily from
+  the graph's edge list only when needed by algebraic solvers.
 
-In the biomolecular context (e.g., when consumed by `LandscapeMT`), a
-microscopic `TransitionNetwork` whose nodes are conformational cells or
-microstates is a **Conformational Markov Network (CMN)** (Prada-Gracia et al.,
-*PLoS Comput Biol* 2009, `doi:10.1371/journal.pcbi.1000415`). When supplied
-with continuous-time rates $K_{ij}$, the same graph representation bridges
-smoothly to master-equation and Kinetic Transition Network analyses.
+In the biomolecular setting (e.g. via `LandscapeMT`), a microscopic
+`TransitionNetwork` over conformational cells or microstates is a
+**Conformational Markov Network (CMN)** (Prada-Gracia et al., *PLoS Comput
+Biol* 2009, `doi:10.1371/journal.pcbi.1000415`).
+
+### 2.2 Continuous-time `RateNetwork` (sister kinetic view)
+For coarse-grained kinetic master equations (Prada-Gracia Eq. 6),
+continuous-time Markov chains, and Kinetic Transition Networks (Wales),
+Metabasis provides a sister directed weighted graph `RateNetwork` whose
+off-diagonal edges $(u \to v, u \neq v)$ carry transition rate constants
+$k_{u \to v} \ge 0$ (in physical $\text{time}^{-1}$ units via `PyUnitWizard`,
+or reduced units):
+
+$$\frac{d P_\alpha(t)}{dt} = -\sum_{\beta \neq \alpha} k_{\beta\alpha} P_\alpha(t) + \sum_{\beta \neq \alpha} k_{\alpha\beta} P_\beta(t).$$
+
+A `TransitionNetwork` converts cleanly via `to_rate_network()` (first-order
+$k_{\beta\alpha} = P_{\beta\alpha}/\Delta t$ or exact generator where valid),
+and externally provided rate graphs can be loaded directly via
+`RateNetwork.from_rates(...)`.
 
 ---
 
 ## 3. Core scientific capabilities
 
-### Pillar 1 — Network construction, connectivity, and estimation
-- **Boundary-safe transition counting**: count lagged pairs $(x_t, x_{t+\tau})$
-  strictly within continuous trajectory segments; never create spurious counts
-  across trajectory boundaries, restarts, or missing-frame gaps.
-- **Discretization helpers**: uniform $d$-dimensional cell/grid binning (with
-  optional periodic axes for angular coordinates such as $(\phi, \psi)$) and
-  acceptance of pre-clustered microstate trajectories from external methods.
-- **Graph connectivity and ergodicity checks**: Tarjan strongly connected
-  components (active set extraction), dangling-node diagnostics, and explicit
-  reporting of discarded states and sample coverage.
-- **Transition-matrix estimators**:
-  - Empirical direct counting (non-reversible, preserving net probability
-    currents for driven/non-equilibrium checks).
-  - Reversible Maximum Likelihood Estimator (MLE) enforcing detailed balance
-    $S_{ij} \pi_j = S_{ji} \pi_i$ (iterative fixed-point / Trendelkamp-Schroer
-    solver in Rust).
-  - Bayesian / Dirichlet transition-matrix sampling and trajectory/block
-    jackknife for calibrated uncertainties on all downstream observables.
-  - Biased-start / Koopman-compatible estimation (where empirical frame
-    frequencies do not equal stationary $\pi$, but the reversible transition
-    matrix still recovers $\pi$ from short trajectories).
+### Pillar 1 — Numeric projection, discretization, and graph construction
+- **Temporal dimensionality reduction** on generic numeric time series (no
+  molecular dependencies): **TICA** (Time-lagged Independent Component
+  Analysis) and **VAMP** (variational approach for Markov processes) with
+  strict boundary-safe lagged covariances.
+- **Discretization and generic clustering**:
+  - Uniform $d$-dimensional regular cell/grid binning with optional per-axis
+    periodicity (e.g., $[-\pi, \pi)$ angular coordinates).
+  - Generic clustering on numeric arrays: *k-means* / mini-batch *k-means*,
+    *regular-space clustering*, *k-centers*, and *density-peak clustering*.
+  - Acceptance of pre-discretized integer state trajectories from any source.
+- **Boundary- and gap-safe graph construction**: count lagged hops
+  $(x_t \to x_{t+\tau})$ strictly within continuous segments (never across
+  trajectory boundaries, restarts, or `-1` gaps), extract the maximal
+  strongly connected component (Tarjan's algorithm), and report discarded nodes
+  and sample coverage explicitly.
+- **Estimators**: direct empirical edge weights, reversible Maximum Likelihood
+  Estimator (MLE) enforcing detailed balance $P_{ji}\pi_i = P_{ij}\pi_j$,
+  biased-start / Koopman-compatible stationary recovery, and trajectory/block
+  jackknife + Bayesian Dirichlet uncertainty estimation.
 
-### Pillar 2 — Graph-first basin discovery and hierarchical organization
-- **Stochastic Steepest Descent (SSD)** (Prada-Gracia et al., 2009):
-  deterministic $O(2 D N)$ basin decomposition directly on the transition
-  network by following maximum probability-flux links downhill ($S_{ml} > S_{lm}$),
-  returning unique basins of attraction and local-minimum nodes without
-  requiring a priori knowledge of saddle points, basin counts, or volume
-  estimates.
-- **Coarse-grained transition networks**: lump any node partition $\{\alpha\}$
-  into a macrostate network via exact probability-flux aggregation:
-  $$P_\alpha = \sum_{i \in \alpha} P_i, \qquad S_{\beta\alpha} = \frac{\sum_{i \in \alpha}\sum_{j \in \beta} S_{ji} P_i}{\sum_{i \in \alpha} P_i},$$
-  preserving normalization and detailed balance, and exporting the resulting
-  coupled master-equation rate matrix $k_{\beta\alpha} = S_{\beta\alpha}/\Delta t$.
-- **Free-energy disconnectivity hierarchy**: bottom-up node activation by
-  dimensionless free energy $F_i / k_B T = \ln P_w - \ln P_i$ using a fast
-  Hoshen–Kopelman / Union–Find percolation sweep, producing exact
-  disconnectivity dendrograms of basin emergence and merging barriers.
-- **Temporal basin hierarchy**: apply Chapman–Kolmogorov matrix powers
-  $\mathbf{S}(m\Delta t) = [\mathbf{S}(\Delta t)]^m$ across scales $m$ and run
-  SSD at each resolution to track how micro-basins merge into metastable
-  super-basins as a function of observation timescale.
-- **Spectral metastability (PCCA+)**: fuzzy and crisp metastable macrostate
-  decomposition from the dominant eigenvectors of reversible transition
-  matrices, enabling direct head-to-head comparison between graph-first SSD
-  basins and spectral PCCA+ macrostates.
+### Pillar 2 — Graph-first basin discovery (classic + improved SSD) and hierarchies
+- **Classic Stochastic Steepest Descent (`ssd`, `method="plos2009"`)**:
+  exact, faithful implementation of Prada-Gracia et al. (2009) steps
+  `(i)–(iii)` directly on the graph in $O(2 D N)$ time by following maximum
+  probability-flux links downhill ($P_{ml} > P_{lm}$) with the canonical `2D`
+  rejection rule for $D$-dimensional grids.
+- **Improved SSD (active R&D track)**:
+  - Generalization from regular $D$-dimensional grids to arbitrary graph
+    topologies (k-means / Voronoi / complex networks with heterogeneous node
+    degrees).
+  - Deterministic tie-breaking and statistical-significance / finite-count
+    filtering on noisy low-weight edges to prevent spurious basin fragmentation
+    in sparsely sampled regions.
+  - Synergy with core-set assignment and min-cut barrier checks so shallow
+    statistical ripples merge cleanly while genuine metastable basins remain
+    resolved.
+- **Flux-preserving coarse-grained networks**: lump any basin partition
+  $\{\alpha\}$ directly on the graph (Prada-Gracia Eqs. 4–5):
+  $$P_\alpha = \sum_{i \in \alpha} P_i, \qquad P_{\beta\alpha} = \frac{\sum_{i \in \alpha}\sum_{j \in \beta} P_{ji} P_i}{\sum_{i \in \alpha} P_i},$$
+  preserving normalization and detailed balance and exporting a coarse
+  `TransitionNetwork` or `RateNetwork`.
+- **Free-energy disconnectivity graphs (two complementary modes)**:
+  1. *Nodal percolation dendrogram* (Prada-Gracia 2009): bottom-up node
+     activation by $F_i / k_B T = \ln P_w - \ln P_i$ via Hoshen–Kopelman /
+     Union–Find.
+  2. *Equilibrium min-cut disconnectivity graph* (Krivov & Karplus, 2002,
+     2004; Becker & Karplus, 1997; Wales et al., 1998): hierarchical
+     **Gomory–Hu tree / max-flow min-cut** partitioning of the equilibrium flux
+     graph ($c_{ij} = \frac{1}{2}(C_{ij} + C_{ji})$), exposing exact kinetic
+     barriers and hidden complexity directly from network fluxes.
+- **Temporal basin hierarchy**: compute propagated networks at lag multiples
+  $m\Delta t$ ($[\mathbf{S}(\Delta t)]^m$) and apply SSD across timescales $m$
+  to reveal how micro-basins merge into macroscopic super-basins as observation
+  time increases (Prada-Gracia 2009 Fig. 2B & Fig. 5).
+- **Spectral metastability (PCCA+)**: fuzzy and crisp metastable macrostates
+  for direct comparison against SSD and min-cut partitions.
 
-### Pillar 3 — Memory and Markovianity validation
-Markovianity is explicitly tested and quantified rather than assumed:
+### Pillar 3 — Cut-based free-energy profiles (cFEP) and coordinate-dependent diffusion (Krivov & Caflisch)
+- **Cut-based Free Energy Profiles (cFEP)** (Krivov & Karplus, 2006, 2008; Rao
+  & Caflisch):
+  order nodes along a progress coordinate (partition-function coordinate
+  $Z_A(x) = \sum_{i \le x} Z_i$, committor $q^+$, MFPT to a reference node, or
+  any user collective variable) and evaluate the exact cut partition function
+  on the equilibrium flux graph:
+  $$Z_{\text{cut}}(x) = \frac{1}{2} \sum_{i \in A,\, j \in B} n_{ij}, \qquad F_{\text{cut}}(x) = -k_B T \ln Z_{\text{cut}}(x),$$
+  delivering reparameterization-invariant barrier heights and exposing hidden
+  traps / parallel pathways that standard histograms obscure.
+- **Generalized cut profiles $Z_{C,\alpha}(x)$ and position-dependent diffusion
+  $D(x)$** (Krivov, *PLoS Comput Biol* 2010; *JCTC* 2013; *JPCB* 2018):
+  - Evaluate $Z_{C,1}(x)$ (cFEP) and $Z_{C,-1}(x)$ directly from projected
+    trajectories to extract exact **position-dependent diffusivity $D(x)$**.
+  - Compute the **natural reaction coordinate** $\tilde{x}(x)$ along which
+    diffusion is uniform ($D(\tilde{x}) = 1$).
+  - **Diffusive optimality / subdiffusion diagnostic**: test how $Z_{C,1}(x)$
+    scales with lag $\Delta t$ ($\propto \Delta t^{-1/2}$ for ideal 1D Markov
+    diffusion vs anomalous scaling under orthogonal memory), directly
+    qualifying whether a 1D reaction coordinate is kinetically faithful.
+
+### Pillar 4 — Memory validation and non-Markovian models
 - **Park–Pande Shannon conditional-entropy memory fraction $R_\tau$**
-  (Park & Pande, *J. Chem. Phys.* 2006; Prada-Gracia et al., 2009 Text S1):
-  compare first-order $H_\tau(X_n \mid X_{n-1})$ and second-order
-  $H_\tau(X_n \mid X_{n-1}, X_{n-2})$ conditional entropies to quantify the
-  exact fraction of non-Markovian memory at lag $\tau$.
-- **Chapman–Kolmogorov (CK) tests**:
-  - Macrostate transition probability predictions vs direct empirical
-    estimation at multiples $n\tau$.
-  - Full-network **Kullback–Leibler divergence**
-    $D_{\mathrm{KL}}\big(\mathbf{S}(n\tau) \,\|\, \mathbf{S}(\tau)^n\big)$
-    tracking error propagation across lag multiples (Text S1, Fig. S2).
-- **Implied timescales (ITS)**: spectral relaxation times
-  $t_k(\tau) = -\tau / \ln |\lambda_k(\tau)|$ across lag sweeps with
-  uncertainty envelopes and plateau diagnostics.
-- **Explicit failure reporting**: emit structured diagnostics (via `smonitor`)
-  when connectivity is fragmented, detailed balance is strongly violated,
-  memory $R_\tau$ exceeds tolerances, or sample counts are insufficient.
+  (Park & Pande, 2006; Prada-Gracia et al., 2009 Text S1): quantify the exact
+  fraction of non-Markovian mutual information between $X_n$ and $X_{n-2}$
+  given $X_{n-1}$.
+- **Chapman–Kolmogorov (CK) tests & KL divergence**: macrostate CK propagation
+  checks and full-network $D_{\mathrm{KL}}\big(\mathbf{S}(n\tau)\,\|\,\mathbf{S}(\tau)^n\big)$
+  (Text S1 Fig. S2).
+- **Implied timescales (ITS)** across lag sweeps with uncertainty bands.
+- **Non-Markovian models**:
+  - **Core-set / milestoning** transition networks eliminating dividing-surface
+    recrossing bias.
+  - **Hidden / Projected Markov Models (HMM)** for projection-induced memory
+    (e.g., `2d/hidden_slow_coordinate`).
+  - **Second-order transition tensors** $P(X_n \mid X_{n-1}, X_{n-2})$ and
+    planned generalized master equation (GME) memory-kernel diagnostics.
 
-### Pillar 4 — Non-Markovian models and recrossing mitigation
-When microscopic discretization or projection introduces persistent memory:
-- **Core-set / milestoning transition networks**: build transition networks
-  between core sets deep inside basins (holding the last visited core while
-  in transition regions) to eliminate dividing-surface recrossing bias.
-- **Hidden / Projected Markov Models (HMM)**: Baum–Welch / reversible
-  projected Markov estimation for trajectories where observed discrete states
-  carry memory from hidden slow degrees of freedom (e.g., `2d/hidden_slow_coordinate`).
-- **Higher-order transition models**: explicit second-order transition tensors
-  $P(X_n \mid X_{n-1}, X_{n-2})$ for memory-aware path analysis and direct
-  $R_\tau$ estimation.
-- **Generalized master equation (GME) memory-kernel diagnostics** (planned
-  extension): extract discrete memory kernels from non-Markovian lag
-  propagators.
-
-### Pillar 5 — Kinetics and Transition Path Theory (TPT)
-- **Mean escape / dwell times**: $\tau_\alpha = \Delta t / (1 - S_{\alpha\alpha})$
-  and direct trajectory waiting-time distributions.
-- **Exact Mean First-Passage Times (MFPT)**: solve the exact discrete MFPT
-  linear system (and optional graph-transformation reduction) between any
-  source distribution and target set.
+### Pillar 5 — Kinetics, Transition Path Theory (TPT), and multi-ensemble reweighting (dTRAM / TRAM)
+- **Mean escape times & exact MFPT**: node/basin dwell times
+  $\tau_\alpha = \Delta t / (1 - P_{\alpha\alpha})$ and exact discrete /
+  continuous MFPT linear solvers (and graph-transformation reductions).
 - **Transition Path Theory (TPT)** (Metzner, Schütte & Vanden-Eijnden, 2009):
-  forward and backward committors ($q^+, q^-$), reactive transition fluxes
-  $f_{ij}$, net reactive fluxes $f^+_{ij} = \max(0, f_{ij} - f_{ji})$, total
-  reactive rate $k_{AB}$ and $\mathrm{MFPT}_{AB}^{\text{TPT}}$, and greedy /
-  exact **dominant pathway decomposition**.
+  forward/backward committors ($q^+, q^-$), reactive fluxes $f_{ij}$, net
+  reactive fluxes $f^+_{ij}$, total reactive rate $k_{AB}$ and
+  $\mathrm{MFPT}_{AB}^{\text{TPT}}$, and dominant pathway decomposition.
+- **Multi-ensemble transition networks — dTRAM and TRAM** (Wu et al., *JCP*
+  2014; Wu, Paul, Wehmeyer & Noé, *PNAS* 2016):
+  - **dTRAM**: discrete-state multi-ensemble transition-network MLE from
+    state-level counts $\{C^{(k)}_{ij}\}$ and reduced bias energies
+    $\{f^{(k)}_i\}$.
+  - **TRAM**: full frame-level multi-ensemble MLE from discrete state
+    trajectories plus per-frame reduced bias potentials $b^{(k)}(x_t)$,
+    recovering both unbiased equilibrium populations $\pi_i$ and unbiased
+    transition networks even when the unbiased ensemble has zero direct barrier
+    crossings.
+
+### Pillar 6 — Static and interactive visualization
+- **Publication static plots** (`matplotlib`): disconnectivity graphs,
+  free-energy & temporal dendrograms, cFEP and $D(x)$ profiles, implied
+  timescales, CK/KL curves, and 2D basin maps.
+- **Interactive web/Jupyter visualizations** (`D3.js` / `anywidget` /
+  Cytoscape.js / Plotly): force-directed and coordinate-pinned interactive
+  `TransitionNetwork` explorers, zoomable disconnectivity graphs with hoverable
+  barrier heights, animated probability/TPT reactive fluxes, and clean JSON
+  scene export ready to link nodes to 3D structures in `MolSysViewer` via
+  `LandscapeMT`.
 
 ---
 
 ## 4. Quantitative acceptance criteria and reference benchmarks
 
-Every method in Metabasis must pass automated numerical qualification against
-independent references before being considered ready:
-
 | Reference benchmark | Source | Quantitative target |
 | --- | --- | --- |
-| **Synthetic 4–6 state discrete Markov chain** | Exact analytical matrix | Exact recovery of $\pi$, eigenvalues, ITS, MFPT, committors $q^\pm$, net reactive fluxes $f^+_{ij}$, and zero spurious boundary counts across split/gapped trajectories. |
-| **Biased-start short trajectories** | `1d/asymmetric_double_well` | Reversible estimator recovers exact equilibrium $\pi$ within tolerance even when 90% of short runs start in one basin (where raw frame counting fails). |
-| **Hierarchical 2D funnel (6 basins)** | Prada-Gracia et al. (2009) (`HierarchicalFunnel2D`) | SSD recovers the 6 canonical basins (`a–f`), free-energy dendrogram & temporal hierarchy $[S(\Delta t)]^m$ reveal the two super-basins $(a\cup b\cup c)$ and $(d\cup e\cup f)$, and $R_\tau$ / $D_{\mathrm{KL}}$ reproduce Text S1 behavior. |
-| **Prinz 4-well hierarchical 1D landscape** | `1d/multiwell` | Recover 3 separated relaxation timescales and state-to-state MFPTs matching exact Pontryagin integrals (`reference_mfpt`). |
-| **Hidden slow coordinate** | `2d/hidden_slow_coordinate` | Memory diagnostics ($R_\tau$, CK test) explicitly flag non-Markovianity on the misleading 1D projection; HMM / 2D network recovers the true slow timescale. |
-| **Unimodal negative control** | `1d/harmonic_well` / `2d/harmonic_well` | SSD and PCCA+ detect a single basin without spurious splitting. |
-| **External cross-validation** | Optional `deeptime` | Reversible MLE $\pi$, ITS, PCCA+ memberships, MFPT, and TPT net fluxes match `deeptime` within numerical solver tolerances on shared inputs. |
-| **Biomolecular reference** | Alanine dipeptide $(\phi, \psi)$ | Reproduce 6 Ramachandran basins ($C_{7\text{eq}}, \alpha_R, C_5, \alpha', \alpha_L, C_{7\text{ax}}$), relative free energies, mean escape times, and free-energy/temporal dendrograms (Prada-Gracia et al., 2009 Figs. 3–5). |
+| **Synthetic 4–6 state discrete Markov chain** | Exact analytical graph | Exact recovery of $\pi$, eigenvalues, ITS, MFPT, committors $q^\pm$, net reactive fluxes $f^+_{ij}$, min-cut barriers, cFEP, and zero spurious counts across split/gapped trajectories. |
+| **Biased-start short trajectories** | `1d/asymmetric_double_well` | Reversible MLE recovers exact equilibrium $\pi$ even when 90% of short trajectories start in one basin. |
+| **High-barrier umbrella multi-ensemble** | `1d/asymmetric_double_well` ($14\,RT$ barrier) | dTRAM / TRAM recovers exact unbiased $P_{\text{on}}, \Delta F$, and unbiased transition rates where brute-force MD observes zero crossings. |
+| **Hierarchical 2D funnel (6 basins)** | Prada-Gracia et al. (2009) (`HierarchicalFunnel2D`) | Classic & improved SSD recover the 6 canonical basins (`a–f`); free-energy dendrogram, min-cut disconnectivity graph, and temporal hierarchy $[S(\Delta t)]^m$ reveal $(a\cup b\cup c)$ vs $(d\cup e\cup f)$; $R_\tau$ and $D_{\mathrm{KL}}$ match Text S1. |
+| **Prinz 4-well hierarchical 1D landscape** | `1d/multiwell` | Recover 3 separated timescales, state-to-state MFPTs matching exact Pontryagin `reference_mfpt`, and exact cFEP / $D(x)$ recovery. |
+| **Hidden slow coordinate** | `2d/hidden_slow_coordinate` | TICA recovers the slow axis where PCA fails; $R_\tau$, CK, and Krivov diffusive-scaling tests flag non-Markovianity on the bad 1D projection; HMM and 2D network recover the true slow timescale. |
+| **Unimodal negative control** | `1d/harmonic_well` / `2d/harmonic_well` | Classic & improved SSD and PCCA+ detect a single basin without spurious splitting; Krivov $D(x)$ recovers the exact constant diffusivity $D = k_B T / (m\gamma)$. |
+| **External cross-validation** | Optional `deeptime` | Reversible MLE $\pi$, TICA, ITS, PCCA+, MFPT, TPT net fluxes, and TRAM match `deeptime` within numerical solver tolerances on shared inputs. |
+| **Biomolecular reference** | Alanine dipeptide $(\phi, \psi)$ | Reproduce 6 Ramachandran basins ($C_{7\text{eq}}, \alpha_R, C_5, \alpha', \alpha_L, C_{7\text{ax}}$), relative free energies, escape times, and free-energy/temporal dendrograms (Prada-Gracia et al., 2009 Figs. 3–5). |
