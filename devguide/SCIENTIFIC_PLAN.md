@@ -17,8 +17,9 @@ Its primary objectives are:
 2. **Unify the major graph-based free-energy landscape schools** on that shared
    network substrate:
    - Conformational Markov Networks (CMN), **Stochastic Steepest Descent
-     (SSD)** (classic PLoS 2009 reference + next-generation improved SSD), and
-     free-energy / temporal basin hierarchies (Prada-Gracia et al., 2009).
+     (SSD)** and free-energy and temporal basin hierarchies
+     (Prada-Gracia et al., 2009). A [research draft](drafts/ssd-successor/ssd-successor.pdf)
+     investigates a successor for arbitrary graphs.
    - **Disconnectivity graphs** (nodal percolation and equilibrium max-flow /
      min-cut), **cut-based free-energy profiles (cFEP)**, and
      **coordinate-dependent diffusion $D(x)$ / natural coordinates / diffusive
@@ -28,11 +29,10 @@ Its primary objectives are:
      continuous-time master-equation **`RateNetwork`** views, non-Markovian
      **core sets / milestoning / HMM**, and multi-ensemble **dTRAM / TRAM**
      (Noé, Prinz, Chodera, Vanden-Eijnden, Wu).
-3. **Treat Markovianity as a measurable regime, not an untested assumption**:
-   separate equilibrium/topological properties (which require detailed balance
-   but not Markovianity) from dynamical propagation (which must be qualified
-   with Shannon-entropy memory $R_\tau$, Chapman–Kolmogorov $D_{\mathrm{KL}}$,
-   implied timescales, and Krivov diffusive scaling).
+3. **Test each dynamical assumption separately**. A stationary process may
+   have directed currents. Detailed balance constrains pair fluxes. Neither
+   condition establishes Markovianity. Compare propagated probabilities and
+   path observables with independent data at the lags used for inference.
 4. **Stay strictly molecule-agnostic yet self-sufficient for numeric time
    series**: include generic numeric **TICA / VAMP** and clustering alongside
    regular-grid and core-set discretization, without importing `molsysmt` or
@@ -83,17 +83,19 @@ Biol* 2009, `doi:10.1371/journal.pcbi.1000415`).
 ### 2.2 Continuous-time `RateNetwork` (sister kinetic view)
 For coarse-grained kinetic master equations (Prada-Gracia Eq. 6),
 continuous-time Markov chains, and Kinetic Transition Networks (Wales),
-Metabasis provides a sister directed weighted graph `RateNetwork` whose
+the proposed `RateNetwork` is a directed weighted graph whose
 off-diagonal edges $(u \to v, u \neq v)$ carry transition rate constants
 $k_{u \to v} \ge 0$ (in physical $\text{time}^{-1}$ units via `PyUnitWizard`,
 or reduced units):
 
 $$\frac{d P_\alpha(t)}{dt} = -\sum_{\beta \neq \alpha} k_{\beta\alpha} P_\alpha(t) + \sum_{\beta \neq \alpha} k_{\alpha\beta} P_\beta(t).$$
 
-A `TransitionNetwork` converts cleanly via `to_rate_network()` (first-order
-$k_{\beta\alpha} = P_{\beta\alpha}/\Delta t$ or exact generator where valid),
-and externally provided rate graphs can be loaded directly via
-`RateNetwork.from_rates(...)`.
+For the planned `to_rate_network()` conversion, distinguish a physical
+generator from the auxiliary walk used for basin discovery. In row
+convention $L_*=(T-I)/\Delta t$ defines a generator, but generally
+$\exp(\Delta t L_*)\ne T$. A physical interpretation requires justifying
+the small-step approximation or fitting a valid continuous-time model.
+The planned `RateNetwork.from_rates(...)` accepts externally supplied rates.
 
 ---
 
@@ -121,40 +123,53 @@ and externally provided rate graphs can be loaded directly via
   biased-start / Koopman-compatible stationary recovery, and trajectory/block
   jackknife + Bayesian Dirichlet uncertainty estimation.
 
-### Pillar 2 — Graph-first basin discovery (classic + improved SSD) and hierarchies
-- **Classic Stochastic Steepest Descent (`ssd`, `method="plos2009"`)**:
-  exact, faithful implementation of Prada-Gracia et al. (2009) steps
-  `(i)–(iii)` directly on the graph in $O(2 D N)$ time by following maximum
-  probability-flux links downhill ($P_{ml} > P_{lm}$) with the canonical `2D`
-  rejection rule for $D$-dimensional grids.
-- **Improved SSD (active R&D track)**:
-  - Generalization from regular $D$-dimensional grids to arbitrary graph
-    topologies (k-means / Voronoi / complex networks with heterogeneous node
-    degrees).
-  - Deterministic tie-breaking and statistical-significance / finite-count
-    filtering on noisy low-weight edges to prevent spurious basin fragmentation
-    in sparsely sampled regions.
-  - Synergy with core-set assignment and min-cut barrier checks so shallow
-    statistical ripples merge cleanly while genuine metastable basins remain
-    resolved.
+### Pillar 2 — Basin discovery and hierarchies on the graph
+
+- **Classic SSD**. Reproduce steps (i)–(iii) of
+  [Prada-Gracia et al. (2009)](https://doi.org/10.1371/journal.pcbi.1000415).
+  From $l$, try destinations $m\ne l$ in decreasing order of $P_{ml}$,
+  sampling randomly among ties. Follow an edge when $P_{ml}>P_{lm}$.
+  Apply the original $2D$ rejection rule on a $D$-dimensional grid.
+  Record the random seed and distinguish the cost of preparing ranked
+  neighbors from the $O(2DN)$ bound on candidate trials for $N$ nodes.
+- **Research on a successor**. The [working draft](drafts/ssd-successor/ssd-successor.pdf)
+  uses source-first rows, $T_{ij}=P_{ji}$ in this plan. Its central question
+  is which regions lose memory of their starting point before they empty.
+  - Fix a physical observation time and distinguish it from the sampling
+    interval and any auxiliary random-walk stopping time.
+  - Compare cores proposed by graph traversal, rooted forests, return
+    probabilities and community methods. Score persistence and information
+    lost by grouping at the same lag. Check sensitivity to sampling,
+    discretization and the treatment of rare states.
+  - Test internal mixing among survivors and the probability of exit from
+    several interior starts. Check commitment and rapid returns for boundary
+    states on independent trajectories. Report tolerances, coverage,
+    uncertainty and competing assignments. A scale can remain unresolved.
+  - Choose the simplest kinetically supported description within a declared
+    predictive loss budget. Keep reference labels hidden during selection.
+    The draft gives exact examples and a validation proposal. The choice of
+    discovery algorithm remains open.
 - **Flux-preserving coarse-grained networks**: lump any basin partition
   $\{\alpha\}$ directly on the graph (Prada-Gracia Eqs. 4–5):
   $$P_\alpha = \sum_{i \in \alpha} P_i, \qquad P_{\beta\alpha} = \frac{\sum_{i \in \alpha}\sum_{j \in \beta} P_{ji} P_i}{\sum_{i \in \alpha} P_i},$$
-  preserving normalization and detailed balance and exporting a coarse
-  `TransitionNetwork` or `RateNetwork`.
+  where $P_i$ is the stationary mass and $P_\alpha>0$. This preserves
+  stationary pair fluxes and any detailed balance of the original law.
+  The grouped process can still have memory. Grouping raw transition
+  counts is a separate operation when fitted and observed fluxes differ.
 - **Free-energy disconnectivity graphs (two complementary modes)**:
   1. *Nodal percolation dendrogram* (Prada-Gracia 2009): bottom-up node
      activation by $F_i / k_B T = \ln P_w - \ln P_i$ via Hoshen–Kopelman /
      Union–Find.
   2. *Equilibrium min-cut disconnectivity graph* (Krivov & Karplus, 2002,
      2004; Becker & Karplus, 1997; Wales et al., 1998): hierarchical
-     **Gomory–Hu tree / max-flow min-cut** partitioning of the equilibrium flux
-     graph ($c_{ij} = \frac{1}{2}(C_{ij} + C_{ji})$), exposing exact kinetic
-     barriers and hidden complexity directly from network fluxes.
-- **Temporal basin hierarchy**: compute propagated networks at lag multiples
-  $m\Delta t$ ($[\mathbf{S}(\Delta t)]^m$) and apply SSD across timescales $m$
-  to reveal how micro-basins merge into macroscopic super-basins as observation
-  time increases (Prada-Gracia 2009 Fig. 2B & Fig. 5).
+     **Gomory–Hu tree / max-flow min-cut** partitioning of a reversible flux
+     graph with capacities $c_{ij}=P_{ji}\pi_i=P_{ij}\pi_j$. Specify the
+     lag, ensemble and reference flux before interpreting a cut as a barrier.
+- **Temporal basin hierarchy**. Reproduce SSD on propagated networks
+  $[\mathbf{S}(\Delta t)]^m$ (Prada-Gracia 2009 Figs. 2B and 5). Compare
+  directly observed pairs at $m\Delta t$ and follow membership overlaps
+  across resolutions. Preserve evidence of reassignment when partitions
+  do not nest.
 - **Spectral metastability (PCCA+)**: fuzzy and crisp metastable macrostates
   for direct comparison against SSD and min-cut partitions.
 
@@ -180,13 +195,17 @@ and externally provided rate graphs can be loaded directly via
     qualifying whether a 1D reaction coordinate is kinetically faithful.
 
 ### Pillar 4 — Memory validation and non-Markovian models
-- **Park–Pande Shannon conditional-entropy memory fraction $R_\tau$**
-  (Park & Pande, 2006; Prada-Gracia et al., 2009 Text S1): quantify the exact
-  fraction of non-Markovian mutual information between $X_n$ and $X_{n-2}$
-  given $X_{n-1}$.
-- **Chapman–Kolmogorov (CK) tests & KL divergence**: macrostate CK propagation
-  checks and full-network $D_{\mathrm{KL}}\big(\mathbf{S}(n\tau)\,\|\,\mathbf{S}(\tau)^n\big)$
-  (Text S1 Fig. S2).
+- **Memory at one history length**. For three labels $U,V,W$ spaced by
+  $t_m=m\Delta t$ within a segment, compute the [Park–Pande statistic](https://doi.org/10.1063/1.2166393)
+  $R_{t_m}=I(U;W\mid V)/H(W\mid V)$ when the denominator is positive.
+- **Chapman–Kolmogorov (CK) tests**. Compare measured and propagated
+  conditional laws using the stationary average of the source-specific
+  KL divergences ([Text S1](https://doi.org/10.1371/journal.pcbi.1000415.s001)).
+  Report positive test events assigned zero probability.
+- **Path validation**. Check survival and first hits directly on held-out
+  segments. In the four-sign example in [Section 4 of the draft](drafts/ssd-successor/ssd-successor.pdf),
+  both diagnostics vanish at every lag but the true three-step survival
+  probability is $5/32$ and the one-step model predicts $1/8$.
 - **Implied timescales (ITS)** across lag sweeps with uncertainty bands.
 - **Non-Markovian models**:
   - **Core-set / milestoning** transition networks eliminating dividing-surface
@@ -197,9 +216,13 @@ and externally provided rate graphs can be loaded directly via
     planned generalized master equation (GME) memory-kernel diagnostics.
 
 ### Pillar 5 — Kinetics, Transition Path Theory (TPT), and multi-ensemble reweighting (dTRAM / TRAM)
-- **Mean escape times & exact MFPT**: node/basin dwell times
-  $\tau_\alpha = \Delta t / (1 - P_{\alpha\alpha})$ and exact discrete /
-  continuous MFPT linear solvers (and graph-transformation reductions).
+- **Escape and first passage**. For stationary recurrent episodes with
+  positive exit flux, $\Delta t/(1-P_{\alpha\alpha})$ is the mean duration
+  from entry at the sampling resolution. Also report time remaining from
+  a random occupied frame and lifetime from a quasi-stationary start when
+  applicable. Specify the starting law and target for each mean first
+  passage time (MFPT). Check discrete and continuous solvers and graph
+  reductions against exact examples.
 - **Transition Path Theory (TPT)** (Metzner, Schütte & Vanden-Eijnden, 2009):
   forward/backward committors ($q^+, q^-$), reactive fluxes $f_{ij}$, net
   reactive fluxes $f^+_{ij}$, total reactive rate $k_{AB}$ and
@@ -209,11 +232,10 @@ and externally provided rate graphs can be loaded directly via
   - **dTRAM**: discrete-state multi-ensemble transition-network MLE from
     state-level counts $\{C^{(k)}_{ij}\}$ and reduced bias energies
     $\{f^{(k)}_i\}$.
-  - **TRAM**: full frame-level multi-ensemble MLE from discrete state
-    trajectories plus per-frame reduced bias potentials $b^{(k)}(x_t)$,
-    recovering both unbiased equilibrium populations $\pi_i$ and unbiased
-    transition networks even when the unbiased ensemble has zero direct barrier
-    crossings.
+  - **[TRAM](https://pubmed.ncbi.nlm.nih.gov/27226302/)** fits discrete
+    trajectories with per-frame reduced bias potentials $b^{(k)}(x_t)$.
+    Assess thermodynamic overlap and kinetic support separately. Report
+    which rates the transition data in each ensemble constrain.
 
 ### Pillar 6 — Static and interactive visualization
 - **Publication static plots** (`matplotlib`): disconnectivity graphs,
@@ -230,14 +252,20 @@ and externally provided rate graphs can be loaded directly via
 
 ## 4. Quantitative acceptance criteria and reference benchmarks
 
+For exact inputs, compare against the analytical result within numerical
+tolerance. For sampled trajectories, specify the resolution, error metrics
+and uncertainty procedure before examining reference labels. Measure bias,
+interval coverage and the fraction of runs with insufficient evidence.
+
 | Reference benchmark | Source | Quantitative target |
 | --- | --- | --- |
-| **Synthetic 4–6 state discrete Markov chain** | Exact analytical graph | Exact recovery of $\pi$, eigenvalues, ITS, MFPT, committors $q^\pm$, net reactive fluxes $f^+_{ij}$, min-cut barriers, cFEP, and zero spurious counts across split/gapped trajectories. |
-| **Biased-start short trajectories** | `1d/asymmetric_double_well` | Reversible MLE recovers exact equilibrium $\pi$ even when 90% of short trajectories start in one basin. |
-| **High-barrier umbrella multi-ensemble** | `1d/asymmetric_double_well` ($14\,RT$ barrier) | dTRAM / TRAM recovers exact unbiased $P_{\text{on}}, \Delta F$, and unbiased transition rates where brute-force MD observes zero crossings. |
-| **Hierarchical 2D funnel (6 basins)** | Prada-Gracia et al. (2009) (`HierarchicalFunnel2D`) | Classic & improved SSD recover the 6 canonical basins (`a–f`); free-energy dendrogram, min-cut disconnectivity graph, and temporal hierarchy $[S(\Delta t)]^m$ reveal $(a\cup b\cup c)$ vs $(d\cup e\cup f)$; $R_\tau$ and $D_{\mathrm{KL}}$ match Text S1. |
-| **Prinz 4-well hierarchical 1D landscape** | `1d/multiwell` | Recover 3 separated timescales, state-to-state MFPTs matching exact Pontryagin `reference_mfpt`, and exact cFEP / $D(x)$ recovery. |
-| **Hidden slow coordinate** | `2d/hidden_slow_coordinate` | TICA recovers the slow axis where PCA fails; $R_\tau$, CK, and Krivov diffusive-scaling tests flag non-Markovianity on the bad 1D projection; HMM and 2D network recover the true slow timescale. |
-| **Unimodal negative control** | `1d/harmonic_well` / `2d/harmonic_well` | Classic & improved SSD and PCCA+ detect a single basin without spurious splitting; Krivov $D(x)$ recovers the exact constant diffusivity $D = k_B T / (m\gamma)$. |
+| **Synthetic 4–6 state discrete Markov chain** | Exact analytical graph | Recover $\pi$, eigenvalues, ITS, MFPT, committors $q^\pm$, net reactive fluxes $f^+_{ij}$, cut capacities and cFEP. Verify zero spurious counts across gaps and independent segments. |
+| **Basin discovery controls** | [Draft, Appendices A–G](drafts/ssd-successor/ssd-successor.pdf) | Recover the two flat pairs at lags with rapid internal mixing and rare escape. Check the three escape times, hidden slow motion, survival error and invariance under neutral subdivision. |
+| **Biased-start short trajectories** | `1d/asymmetric_double_well` | Measure the error in $\pi$ when 90% of starts lie in one basin. Vary run length and transition coverage. |
+| **High-barrier umbrella multi-ensemble** | `1d/asymmetric_double_well` ($14\,RT$ barrier) | Compare dTRAM / TRAM estimates of $P_{\text{on}}$ and $\Delta F$ with the reference. Test rate estimates with and without adequate unbiased transition data. |
+| **Hierarchical 2D funnel (6 basins)** | Prada-Gracia et al. (2009) (`HierarchicalFunnel2D`) | Reproduce the six classic SSD basins (`a–f`), their two larger families, the free-energy and temporal hierarchies and the Text S1 diagnostics. Compare the independently selected partitions against this reference and measured kinetics. |
+| **Prinz 4-well hierarchical 1D landscape** | `1d/multiwell` | Resolve three separated timescales. Compare MFPTs with Pontryagin `reference_mfpt` and measure cFEP and $D(x)$ errors. |
+| **Hidden slow coordinate** | `2d/hidden_slow_coordinate` | Compare PCA, TICA, HMM and 2D estimates with the reference relaxation time. Test memory and diffusive scaling on the projection. Include a control where the projected labels are Markovian despite loss of a slow mode. |
+| **Unimodal negative control** | `1d/harmonic_well` / `2d/harmonic_well` | Measure spurious splits at the chosen resolution. Check the one-basin alternative before fixing the number of groups for spectral comparisons. Compare $D(x)$ with $k_B T/(m\gamma)$. |
 | **External cross-validation** | Optional `deeptime` | Reversible MLE $\pi$, TICA, ITS, PCCA+, MFPT, TPT net fluxes, and TRAM match `deeptime` within numerical solver tolerances on shared inputs. |
 | **Biomolecular reference** | Alanine dipeptide $(\phi, \psi)$ | Reproduce 6 Ramachandran basins ($C_{7\text{eq}}, \alpha_R, C_5, \alpha', \alpha_L, C_{7\text{ax}}$), relative free energies, escape times, and free-energy/temporal dendrograms (Prada-Gracia et al., 2009 Figs. 3–5). |

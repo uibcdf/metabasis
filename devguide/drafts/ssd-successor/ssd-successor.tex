@@ -1,0 +1,3427 @@
+% Metabasis working draft. All figures, data and references are in this file.
+% With pdfLaTeX and PGF/TikZ installed, run these commands in this directory.
+%   mkdir -p build
+%   pdflatex -halt-on-error -output-directory=build ssd-successor.tex
+%   pdflatex -halt-on-error -output-directory=build ssd-successor.tex
+% After checking the build, refresh the copy for readers with
+%   cp build/ssd-successor.pdf ssd-successor.pdf
+% No BibTeX, shell escape, external images or Python execution are required.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[left=24mm,right=24mm,top=25mm,bottom=25mm,
+            headheight=15pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{amsmath,amssymb,array,booktabs,xcolor,tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{182F43}
+\definecolor{sea}{HTML}{006D6A}
+\definecolor{rust}{HTML}{A24620}
+\definecolor{slate}{HTML}{455D6E}
+\definecolor{mist}{HTML}{EAF5F3}
+\definecolor{rulegray}{HTML}{C8D9DD}
+\hypersetup{pdftitle={In search of a successor to SSD},
+  pdfauthor={Metabasis},
+  pdfsubject={Finding metastable basins on transition networks},
+  colorlinks=true,linkcolor=sea,citecolor=sea,urlcolor=sea,
+  bookmarksopen=true,bookmarksnumbered=true}
+\urlstyle{same}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{.52em plus 1pt minus 1pt}
+\setlength{\emergencystretch}{1em}
+\raggedbottom
+\newcommand{\partmark}{Scientific working papers}
+\newcommand{\studyPart}[3]{%
+  \renewcommand{\partmark}{#1\enspace / \enspace #2}%
+  \pdfbookmark[0]{#1. #3}{part#1}%
+  {\sffamily\small\bfseries\color{sea}PART #1\enspace / \enspace #3\par}%
+  \smallskip{\color{rulegray}\hrule height .7pt}\medskip}
+\newcommand{\continued}[2]{%
+  \phantomsection\label{#1}\pdfbookmark[2]{#2}{cont-#1}%
+  {\sffamily\LARGE\bfseries #2\par}}
+\makeatletter
+\def\ps@working{%
+  \def\@oddhead{\sffamily\footnotesize\color{slate}%
+    \textbf{\color{sea}METABASIS}\quad \partmark\hfil
+    In search of a successor to SSD}%
+  \def\@oddfoot{\sffamily\footnotesize\color{slate}%
+    Working draft 4.1\quad\textcolor{rulegray}{/}\quad 23 December 2026\hfil
+    \textbf{\color{ink}\thepage}\enspace / \pageref*{lastpage}}%
+  \let\@evenhead\@oddhead\let\@evenfoot\@oddfoot}
+\def\ps@opening{\ps@working\let\@oddhead\@empty}
+\renewcommand\section{\@startsection{section}{1}{0pt}%
+  {-2.5ex plus -.5ex}{1.15ex}{\sffamily\LARGE\bfseries\color{ink}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}%
+  {-1.7ex plus -.3ex}{.35ex}{\sffamily\large\bfseries\color{sea}}}
+\renewcommand{\@seccntformat}[1]{\textcolor{sea}{\csname the#1\endcsname}\quad}
+\makeatother
+\pagestyle{working}
+\setcounter{secnumdepth}{1}
+\setcounter{tocdepth}{1}
+\newcommand{\dt}{\Delta t}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\Exp}{\mathbb E}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\tobs}{t_{\mathrm{obs}}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\kb}{k_{\mathrm B}}
+\newcommand{\shead}[1]{{\sffamily\bfseries\color{ink}#1}}
+\newcommand{\note}[2]{%
+  \par\smallskip\begingroup\setlength{\fboxsep}{10pt}%
+  \noindent\colorbox{mist}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+    \sffamily\color{ink}\textbf{\color{sea}#1}\par\smallskip #2}}\par\endgroup}
+\newcommand{\figtext}[2]{%
+  \refstepcounter{figure}\label{#1}\par
+  {\small\color{slate}\shead{Figure \thefigure.}\enspace #2\par}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\textsf{doi.org/#1}}}
+\newcommand{\topic}[2]{%
+  \noindent\hyperref[#1]{#2}\nobreak\dotfill\pageref{#1}\par}
+\tikzset{vertex/.style={circle,minimum size=6.3mm,inner sep=0pt,
+    fill=white,draw=ink,line width=.85pt,text=ink,font=\sffamily\small\bfseries},
+  sink/.style={vertex,fill=sea,draw=sea,text=white},
+  arrow/.style={color=sea,line width=1.15pt,-{Stealth[length=2.1mm]}}}
+\begin{document}
+\color{ink}
+\thispagestyle{opening}
+\pdfbookmark[0]{Research question}{opening}
+{\sffamily\bfseries\small\color{sea}METABASIS\quad / \quad RESEARCH DRAFT 04.1\par}
+\vspace{5mm}
+{\sffamily\bfseries\fontsize{28}{32}\selectfont
+ In search of a successor to SSD\par}
+{\sffamily\Large\color{slate}Finding metastable basins on transition networks\par}
+\vspace{3mm}
+{\color{sea}\hrule height 1.15pt}
+\vspace{3mm}
+
+\textbf{Can the dynamics tell us which microstates equilibrate together
+at a given physical resolution?} Stochastic Steepest Descent (SSD)
+follows relaxation towards local minima. It stops searching for a downhill
+step after a number of attempts set by the grid dimension~\cite{prada}.
+We seek a physical criterion that also works on an irregular graph.
+
+Our working hypothesis is that a useful basin forgets where a trajectory
+started inside it while retaining its identity on the observation time
+scale. The decision should survive a change of labels, expose ambiguous
+destinations and say which clock was used to measure escape.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \foreach \offset/\titletext in {0/One transition network,5.2/One possible forest,10.4/Another possible forest}{
+    \begin{scope}[shift={(\offset,0)}]
+      \node[font=\sffamily\small\bfseries,text=ink] at (0,1.24) {\titletext};
+      \coordinate (v1) at (-1.22,.57); \coordinate (v2) at (-1.22,-.57);
+      \coordinate (v3) at (1.22,.57);  \coordinate (v4) at (1.22,-.57);
+      \ifdim\offset pt=0pt
+        \foreach \a in {1,2} \foreach \b in {3,4}
+          \draw[slate,densely dashed,line width=.55pt] (v\a)--(v\b);
+        \draw[sea,line width=2pt] (v1)--(v2) (v3)--(v4);
+        \foreach \i in {1,...,4} \node[vertex] at (v\i) {\i};
+      \else
+        \node[sink] (a) at (v1) {1};
+        \node[vertex] (b) at (v2) {2};
+        \node[vertex] (c) at (v3) {3};
+        \draw[arrow] (b)--(a);
+        \ifdim\offset pt<6pt
+          \node[sink] (d) at (v4) {4};
+          \draw[arrow] (c)--(d);
+        \else
+          \node[vertex] (d) at (v4) {4};
+          \draw[arrow] (d)--(c);
+          \draw[arrow,rust] (c)--(a);
+        \fi
+      \fi
+    \end{scope}
+  }
+\end{tikzpicture}
+\end{center}
+\figtext{fig:opening}{The four states have identical populations. The vertical
+links carry much faster exchange than the dashed links. The same graph admits
+both forests shown here. Filled circles mark roots. Section~\ref{sec:example}
+computes how likely the two-pair partition is.}
+
+\subsection{Provisional conclusions}
+\shead{State the starting law.} In one reversible example the same
+region has mean residence $4\,\dt$, mean time remaining $27.27\,\dt$
+and quasi-stationary lifetime $50.53\,\dt$. Sparse survival calculations
+give bounds on the last quantity.
+
+\shead{Test the interior and the paths.} Identical basin labels in law
+can hide different internal relaxation. Even exact agreement of lagged
+transition probabilities can conceal a wrong prediction of survival.
+
+\shead{Separate discovery from validation.} Local changes in persistence
+and predictive information can be computed from incident flows. Forests
+provide another way to suggest cores. All three require independent
+kinetic tests. These are analytical results and a research proposal.
+Performance on empirical networks remains open.
+
+\subsection{Reading guide}
+{\small\setlength{\parskip}{.18em}
+\topic{sec:notation}{Notation and conventions}
+\topic{sec:requirements}{I\qquad Physical foundations and transition networks}
+\topic{sec:basin}{II\quad\ \ Metastability, basin boundaries and physical time}
+\topic{sec:action}{III\quad Principles for discovering basins}
+\topic{sec:greedy}{IV\quad Exact experiments and counterexamples}
+\topic{sec:synthesis}{V\quad\ \ A research program for Metabasis}
+\topic{sec:replicate}{Reproducible calculations}
+\topic{sec:references}{References and suggested reading}
+}
+
+\clearpage
+\pdfbookmark[1]{Notation and conventions}{notation}
+\phantomsection\label{sec:notation}
+{\sffamily\LARGE\bfseries Notation and conventions\par}
+
+Each trajectory is a sequence of labels for regions chosen by the caller.
+The graph calculations need no coordinates.
+
+\begingroup
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l
+ >{\raggedright\arraybackslash}p{.686\linewidth}@{}}
+\toprule
+\shead{Symbol} & \multicolumn{1}{l@{}}{\shead{Meaning}}\\
+\midrule
+$X_k,\ Y_k=g(X_k)$ & Microstate and group at frame $k$. The same hard
+map $g$ labels both endpoints of a pair.\\[4pt]
+$C_{ij},\,s_i,\,w_i$ & Directed transition count, outgoing total and stored
+node weight, which can include extra visits.\\[4pt]
+$\dt,\ t_n=n\dt$ & Sampling interval and lag after $n$ steps.\\[4pt]
+$\tobs,\ \tau$ & Requested physical resolution and mean stopping
+horizon of an auxiliary walk, respectively.\\[4pt]
+$T=(p_{ij}),\,P^{(n)}$ & One-step transition model and lagged conditional
+law. Rows are sources. A Markov model predicts $P^{(n)}=T^n$.\\[4pt]
+$\pi_i,\ \pi_A$ & Stationary mass of state $i$ and of set $A$, respectively.\\[4pt]
+$f^{(n)}_{AB},\,q_A(n)$ & Joint probability of groups $A,B$ at lag $n$,
+and probability of ending in $A$ given a stationary start in $A$.\\[4pt]
+$C_a,\ h_i^{(a)}$ & Core $a$ and the probability that it is the first
+core reached from $i$. Distinguish $C_a$ from pair counts $C_{ij}$.\\[4pt]
+$H_D,\ D_A$ & Steps to first hit a set $D$, and length in frames of
+an episode inside $A$ starting at entry.\\[4pt]
+$K_A,\ \nu_A,\ \lambda_A$ & Transition law killed on exit, its
+quasi-stationary distribution and one-step survival under that law.\\[4pt]
+$r_n(g),\,I_n(g),\,\mathcal L_n(g)$ & Excess persistence, retained information
+and information lost between the two endpoints.\\[4pt]
+$K_\tau,\,R(F)$ & Distribution of the root reached from each starting
+state, and number of roots of a forest $F$.\\[4pt]
+$d_A(n),\,e_A(n)$ & Residual memory among survivors and exit probability
+for the tested starting ensembles.\\
+\bottomrule
+\end{tabular*}
+\endgroup
+
+\subsection{Conventions for time and probability}
+An exit here is a change visible at a sampled frame. Multiply a step
+count by $\dt$ to obtain a duration. Unobserved excursions between
+frames require a finer experiment or a model of those paths.
+Predictive information and code lengths use $\log_2$ and bits. Free energies,
+path actions and the propagation test use natural logs. We write $\one$ for
+an indicator or a vector of ones and $\pi(\cdot\mid A)$ for the stationary
+law conditioned on $A$.
+
+\subsection{Routes through the calculations}
+{\small\setlength{\parskip}{.22em}
+\topic{sec:memory}{What the two memory tests in the original Text S1 can detect}
+\topic{sec:clocks}{Time from entry, remaining time and quasi-stationary escape}
+\topic{sec:survive}{Bounds obtained by traversing the graph}
+\topic{sec:boundary}{Why the choice of starting states matters}
+\topic{sec:infomerge}{The change in predictive information after a merge}
+\topic{sec:lossless}{When exact prediction fixes a unique coarsest partition}
+\topic{sec:hidden}{Two trajectories of basin labels with the same law}
+\topic{sec:parameters}{The ten-nanosecond test and the role of tolerances}
+}
+
+\clearpage
+\studyPart{I}{Foundations}{Physical foundations and transition networks}
+\section{What should a successor to SSD accomplish?}\label{sec:requirements}
+
+An experimentalist might ask which conformations remain distinguishable
+over a microsecond. A numerical method has to turn that question into
+tests on a trajectory. Three clocks recur throughout this draft.
+
+\begin{center}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lp{.78\linewidth}@{}}
+\toprule
+\shead{Clock} & \multicolumn{1}{l@{}}{\shead{What it controls}}\\
+\midrule
+$\dt$ & The sampling interval used for adjacent transitions. Events between
+observations may be invisible.\\[4pt]
+$\tobs$ & The physical resolution requested by the observer. We seek
+regions that mix well before this time and rarely escape by it.\\[4pt]
+$\tau$ & The mean stopping horizon of an auxiliary walk. We can vary it
+while holding the first two clocks fixed.\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\subsection{Scientific requirements}
+\begin{enumerate}
+ \setlength{\itemsep}{.35em}\setlength{\parskip}{0pt}
+ \item \shead{Dimension.} Work with arbitrary adjacency, without knowing
+ the number of coordinates or a preferred number of neighbors.
+ \item \shead{Refinement.} Preserve the kinetic conclusions when a partition
+ is refined in a way that leaves the observable dynamics unchanged.
+ \item \shead{Resolution.} State the time or barrier being resolved,
+ its units and the assumptions needed to interpret it.
+ \item \shead{State count.} Infer how many regions the data support.
+ Allow alternatives when several descriptions fit equally well.
+ \item \shead{Membership.} Retain uncertain assignments and distinguish
+ physical competition between destinations from sampling error.
+ \item \shead{Parallel routes.} Include the combined weight of paths
+ that reach the same destination through different channels.
+ \item \shead{Kinetic bottlenecks.} Detect trapping even with a flat
+ equilibrium distribution over cells.
+ \item \shead{Direction.} Handle irreversible dynamics. Make explicit
+ which conclusions depend on detailed balance.
+ \item \shead{Finite data.} Quantify uncertainty from short runs,
+ rare events, unobserved transitions and dependent observations.
+ \item \shead{Graph operations.} Use the observed sparse graph directly
+ in discovery, with independent spectral checks on tractable cases.
+ \item \shead{Scale.} Test memory and runtime on millions of states
+ and avoid storing every pair of vertices.
+ \item \shead{Hierarchy.} Recover nested basins when supported, and
+ preserve evidence of exchanges in membership across resolutions.
+\end{enumerate}
+
+Compare partitions at fixed lags $t_n=n\dt$ near $\tobs$.
+Walks stopped at mean time $\tau$ span a distribution of durations.
+Record all three clocks to make the comparison reproducible.
+
+\clearpage
+\section{What makes SSD stop?}\label{sec:ssd}
+
+\subsection{From observations to a stochastic graph}
+The input is a set of discrete trajectories sampled at a common interval
+$\dt$. Write $C_{ij}$ for the number of observed transitions $i\to j$,
+including stays. Count only consecutive frames within the same continuous
+segment. In the Metabasis \texttt{TransitionNetwork}, a transition increments
+the source weight once. A separate explicit visit increments a node weight
+without contributing an edge. Thus
+\begin{equation}
+ s_i=\sum_j C_{ij},\qquad w_i=s_i+v_i,\qquad
+ \widehat p_{ij}=\frac{C_{ij}}{s_i}\quad(s_i>0).
+ \label{eq:counts}
+\end{equation}
+Here $v_i$ counts explicit visits. A node seen only at a segment end can
+have $s_i=0$. Its outgoing law is unknown. Treating it as absorbing would
+manufacture an attractor.
+
+Throughout this paper $p_{ij}=\Prob(X_{n+1}=j\mid X_n=i)$, with the source
+first. The row-stochastic matrix $T=(p_{ij})$ is the transpose of the
+column-stochastic $S$ used by Prada-Gracia et al.~\cite{prada}. The model
+may use empirical or fitted probabilities. Its stationary law $\pi$ solves
+$\pi T=\pi$ and can differ from the normalized observed node weights.
+
+\subsection{The local decision in the 2009 algorithm}
+At a microstate $i$, rank distinct destinations $j\ne i$ by decreasing
+$p_{ij}$. Try the best remaining neighbor. Follow the edge if
+$p_{ij}>p_{ji}$. If that neighbor already has a basin label, propagate its
+label back along the path. Otherwise continue the descent. Reject a failed
+edge and try again. Step (iii.C) declares a local minimum after $2D$ failed
+attempts at the same node, where $D$ is the number of discretized coordinates.
+The original algorithm draws randomly among equally ranked candidates.
+
+On a reversible edge with positive flux, detailed balance gives
+\begin{equation}
+ \pi_i p_{ij}=\pi_j p_{ji}
+ \quad\Longrightarrow\quad
+ \frac{p_{ij}}{p_{ji}}=\frac{\pi_j}{\pi_i}
+ =\exp\!\left[-\frac{F_j-F_i}{\kb T_{\rm bath}}\right].
+ \label{eq:balance}
+\end{equation}
+Here $F_i=-\kb T_{\rm bath}\log\pi_i+\mathrm{const}$ is a cell free energy.
+Interpreting it as a pointwise free-energy profile requires attention to
+cell volume and the reference measure. A grid of equal-volume cells made
+this interpretation natural in the original paper.
+
+Strict descent prevents cycles under these assumptions. The $2D$ rule
+limits the chance that a rare jump into a deeper well will erase a local
+minimum. On an irregular graph neither the degree nor $D$ tells us how
+long it takes to cross a barrier. In a driven steady state a circulating
+current can even satisfy the local inequality all the way around a cycle.
+
+The number of minima emerges from the original rule. The issue is the
+physical interpretation of the search limit. Changing the grid can change
+the ranking of neighbors even when the slow kinetics remain the same.
+
+\note{What to preserve}{Keep the sparse graph, the direction of time and
+the ability to follow a relaxation path from any node. Seek a stopping
+principle whose meaning survives a change of discretization.}
+
+\clearpage
+\section{What counts can a trajectory produce?}\label{sec:trajectory}
+
+\subsection{An exact constraint, even far from equilibrium}
+Take unweighted segments $x^{(r)}_0,\ldots,x^{(r)}_{\ell_r}$ in a common
+state space at the same $\dt$. Split at gaps and independent restarts.
+A streaming boundary inside a continuous run preserves the adjacent pair.
+Each interior occurrence contributes one arrival and one departure.
+Summing the differences of consecutive state indicators gives
+\begin{equation}
+ \boxed{\displaystyle s_i-\sum_j C_{ji}
+   =\sum_r\big[\one\{x^{(r)}_0=i\}-\one\{x^{(r)}_{\ell_r}=i\}\big]},
+ \qquad \sum_{ij} C_{ij}=\sum_r\ell_r .
+ \label{eq:endpoints}
+\end{equation}
+Use the outgoing total $s_i$ from Eq.~\eqref{eq:counts}. Explicit visits
+do not enter this identity. A single segment traverses every counted edge
+copy once, an Euler trail in the directed multigraph. For a closed run
+all nodes balance, yet the run $1,2,3,1$ has no reverse edges. Grouping
+states preserves the identity by summation. Deleting states requires
+recomputing endpoints at the new gaps.
+
+\subsection{What a physical ensemble adds}
+Stationarity gives a time-independent population $\pi$. For a stationary
+process define $P^{(n)}_{ij}=\Prob(X_{k+n}=j\mid X_k=i)$ and the joint
+law $f^{(n)}_{ij}=\pi_i P^{(n)}_{ij}$. Both marginals equal $\pi$.
+At equilibrium, time-reversal invariance for configuration labels gives
+$f^{(n)}_{ij}=f^{(n)}_{ji}$ at every lag, even if the labels have memory.
+Phase-space labels require reversing momenta~\cite{reversible}.
+Finite counts can be asymmetric. Keep the raw directions and test any
+reversible fit against the sampling protocol.
+
+Pooling many short runs can retain a large endpoint imbalance or a
+biased distribution inside cells~\cite{short}. Record the preparation,
+temperature, forcing and weighting of each ensemble. Check compatibility
+before pooling. Inferring equilibrium populations from a single long run
+also requires adequate exploration of the relevant states.
+
+\subsection{What the graph forgets}
+Each line below gives $C_{00}=C_{01}=C_{10}=C_{11}=2$. The last column
+counts matching endpoints two frames apart within that line.
+\begin{center}
+\begin{tabular}{@{}lc@{}}
+\toprule
+\shead{Observed segment} & \shead{Matches at $2\dt$}\\
+\midrule
+$0,\ 0,\ 1,\ 1,\ 0,\ 0,\ 1,\ 1,\ 0$ & $0/7$\\
+$0,\ 0,\ 0,\ 1,\ 1,\ 1,\ 0,\ 1,\ 0$ & $4/7$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Both fitted one-step chains predict $1/2$. The example proves loss of
+ordering information. To test a Markov model, compare empirical
+$P^{(n)}$ with $T^n$ across lags and starting histories, accounting for
+sampling error. Agreement at a few lags alone cannot establish Markovianity.
+
+\clearpage
+\section{How far can we trust a one-step model?}\label{sec:memory}
+
+Text S1 of the SSD paper~\cite{prada} tests the memory of the discrete
+sequence and the propagation used for its temporal hierarchy. Consider
+three observations $U=X_k$, $V=X_{k+m}$ and $W=X_{k+2m}$ within an
+intact segment. At spacing $t_m=m\dt$, the relative information
+of Park and Pande~\cite{park} is
+\begin{equation}
+ R_{t_m}=\frac{H(W\mid V)-H(W\mid V,U)}{H(W\mid V)}
+       =\frac{I(U;W\mid V)}{H(W\mid V)} .
+ \label{eq:park}
+\end{equation}
+The numerator measures the predictive gain from one earlier label.
+If the denominator vanishes, report the entropies and leave the ratio
+undefined. A zero numerator tests this particular history length.
+Inspect individual states because a rare state can contribute little
+to an average.
+
+For the second test compare the observed conditional law $P^{(n)}$
+with a fitted prediction $T^n$. In our row convention the stationary
+Chapman--Kolmogorov discrepancy used in Text S1 is
+\begin{equation}
+ D_{\rm CK}(n)=\sum_{i,j:\,P^{(n)}_{ij}>0}
+       \pi_i P^{(n)}_{ij}\ln\frac{P^{(n)}_{ij}}{(T^n)_{ij}} .
+ \label{eq:ck}
+\end{equation}
+This divergence uses natural logs as in the paper. Fit and test on
+separate segments. A positive test event assigned zero probability
+has infinite log loss. Report support failures and any smoothing used.
+
+\subsection{Both diagnostics can vanish while survival is wrong}
+Generate independent blocks of four signs. Draw the first three as
+independent fair signs and set the fourth to their product. Choose a
+single uniform phase among the four possible offsets of this block
+process to obtain a stationary sequence. Any three distinct samples
+are independent because any three entries of a block are uniform.
+Thus $R_{t_m}=0$ and $D_{\rm CK}(n)=0$ for every positive $m,n$ under
+the exact one-step law, which predicts a fair sign at every step.
+
+A four-frame window coincides with a whole block with probability
+$1/4$. In that case four plus signs have probability $1/8$.
+Otherwise the window meets two independent blocks and the probability
+is $1/16$. Hence, starting in the plus state,
+\[
+ \Prob(X_1=X_2=X_3=+\mid X_0=+)
+ =2\left(\tfrac14\cdot\tfrac18+\tfrac34\cdot\tfrac1{16}\right)
+ =\tfrac5{32},\qquad \text{one-step model prediction}=\tfrac18 .
+\]
+Appendix~\ref{sec:checkmemory} enumerates the windows. Validate the
+observable of interest directly, including survival or first hits when
+those determine the physical conclusion.
+
+\clearpage
+\studyPart{II}{Metastability}{Metastability, basin boundaries and physical time}
+\section{Two basins on a flat landscape}\label{sec:basin}
+
+Take the graph in Figure~\ref{fig:opening}. Label its two pairs
+$A=\{1,2\}$ and $B=\{3,4\}$. At each step choose the current pair with
+probability $1-\epsilon$ or the opposite pair with probability $\epsilon$.
+Within the chosen pair select either state with equal probability.
+Set $\epsilon=10^{-3}$. In the order $1,2,3,4$ the transition law is
+\begin{equation}
+ T=\frac{1}{2000}
+ \begin{pmatrix}
+ 999&999&1&1\\
+ 999&999&1&1\\
+ 1&1&999&999\\
+ 1&1&999&999
+ \end{pmatrix},
+ \qquad
+ \pi=\tfrac14(1,1,1,1).
+ \label{eq:four}
+\end{equation}
+
+Every off-diagonal edge has exactly the same probability as its reverse.
+All four cell free energies coincide. SSD's strict inequality cannot select
+a single edge. Yet within one step the system has forgotten the starting
+microstate inside its initial pair. Its memory of the initial pair lasts
+hundreds of steps.
+
+\subsection{Mixing, first exit and population relaxation}
+Starting anywhere in $A$, let $H_B$ count steps until the first visit to
+$B$. At every step before that visit the chance of crossing is $\epsilon$.
+Consequently
+\begin{equation}
+ \Prob(H_B>n)=(1-\epsilon)^n,\qquad
+ \Exp[H_B]\,\dt=\frac{\dt}{\epsilon}=1000\,\dt .
+\end{equation}
+A trajectory can cross and return. The chance of being in $A$ at step $n$
+therefore differs from the chance of never leaving it. The two-state
+recursion gives
+\begin{equation}
+ \Prob(X_n\in A\mid X_0\in A)=\frac{1+(1-2\epsilon)^n}{2},
+ \qquad t_{\rm rel}=\frac{-\dt}{\log(1-2\epsilon)}
+ \simeq499.5\,\dt .
+ \label{eq:rel}
+\end{equation}
+The internal equilibration time, mean first exit time and population
+relaxation time are distinct even in this highly symmetric example.
+The duration of a successful crossing would be a fourth observable.
+
+\subsection{An operational meaning of metastability}
+A candidate region $A$ is metastable when trajectories that stay in it
+lose memory of their initial condition well before a typical escape.
+For a finite Markov chain, suppose the transition matrix restricted
+to $A$ is irreducible and aperiodic, with escape possible. Conditioning
+on survival then leads to a quasi-stationary law $\nu_A$. Under this
+initial law the exit time is geometric. Reaching this regime quickly
+is a substantive physical test~\cite{darroch,bianchi}.
+
+\note{Resolution window}{Look for a range
+$\displaystyle t_{\rm mix\mid survival}(A)\ll \tobs\ll
+\Exp_{\nu_A}[H_{A^c}]\,\dt$.
+At this resolution the system has explored the interior and rarely left.
+The quality of the separation, the starting distribution and the uncertainty
+in both times should accompany every proposed basin.}
+
+A flat cell profile can hide kinetic bottlenecks. Conversely, several
+population peaks can interconvert too rapidly to be distinguishable at
+the requested resolution.
+
+\clearpage
+\section{Which clock measures escape?}\label{sec:clocks}
+
+Take a stationary, ergodic sequence with $0<\pi_A<1$ and a positive
+frequency of exits from $A$. Use its actual one-step conditional law
+$p_{ij}$ and write $q_A(1)=\Prob(X_1\in A\mid X_0\in A)$. The initial
+observation determines which duration an experiment measures.
+
+\subsection{Start at an entrance}
+An episode begins when $X_{k-1}\notin A$ and $X_k\in A$. Its length
+$D_A$ counts consecutive frames in $A$, including the entry frame.
+Each episode contributes $D_A$ occupied frames and one exit. Dividing
+the stationary occupancy by the frequency of exits per step gives
+\begin{equation}
+ \boxed{\displaystyle
+ t_{\rm res}=\dt\,\Exp_{\rm entry}D_A
+ =\dt\,\frac{\pi_A}{\sum_{i\in A,\,j\notin A}\pi_i p_{ij}}
+ =\frac{\dt}{1-q_A(1)} .}
+ \label{eq:residence}
+\end{equation}
+This recovers the waiting-time expression used for Table~1
+of~\cite{prada}. The counting argument needs stationarity and the
+stated sampling convention. The group sequence may have memory. The
+denominator counts all observed exits, including quick recrossings.
+At lag $n$ the analogous ratio describes a sequence sampled every
+$n\dt$. It can miss exits visible at the original spacing.
+
+\subsection{Start at a randomly chosen occupied frame}
+Long episodes are sampled more often. In an episode of $d$ frames,
+the possible remaining waits to the first outside frame are
+$d,d-1,\ldots,1$. Their sum gives
+\begin{equation}
+ t_{\rm rem}=\dt\,\Exp[H_{A^c}\mid X_0\in A]
+ =\dt\,\frac{\Exp_{\rm entry}[D_A(D_A+1)]}{2\Exp_{\rm entry}D_A}.
+ \label{eq:residual}
+\end{equation}
+Here $H_{A^c}$ counts steps to the first observed exit. A finite mean
+residual time requires a finite second moment. For geometric episodes
+the two means agree. For fixed lengths $d>1$ the residual mean is
+shorter. An ordering needs further assumptions.
+
+\subsection{Start after conditioning on long survival}
+For a Markov model let $K_A=(p_{ij})_{i,j\in A}$ retain the original
+row probabilities. Mass that leaves $A$ disappears. For an irreducible
+restriction with possible escape and $0<\lambda_A<1$,
+\begin{equation}
+ \nu_A K_A=\lambda_A\nu_A,\qquad
+ \Prob_{\nu_A}(H_{A^c}>n)=\lambda_A^n,\qquad
+ t_{\rm qs}=\frac{\dt}{1-\lambda_A}.
+ \label{eq:qsd}
+\end{equation}
+The normalized positive left eigenvector $\nu_A$ describes the
+survivors~\cite{darroch,aldous}. A long tail can arise from a small
+trap inside a larger region. Check relaxation from several interior
+starts before assigning this lifetime to the whole region.
+
+\clearpage
+\continued{sec:ordering}{Three lifetimes for the same set of nodes}
+
+Consider the reversible walk below with uniform population. Take
+$A=\{1,2\}$ and let the third node be outside.
+\begin{equation}
+ T=\frac1{100}
+ \begin{pmatrix}98&1&1\\1&50&49\\1&49&50\end{pmatrix},\qquad
+ K_A=\frac1{100}\begin{pmatrix}98&1\\1&50\end{pmatrix}.
+ \label{eq:threeclocks}
+\end{equation}
+Almost every entry comes through node 2, where the next step often
+leaves. Long survivors concentrate at node 1. Let $v_i$ be the expected
+number of steps until exit starting at $i$. First-step conditioning gives
+$v=\one+K_Av$, hence $v=(5100,300)^{\mathsf T}/99$.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}llr@{}}
+\toprule
+\shead{Start} & \shead{Distribution on $A$} & \shead{Mean steps}\\
+\midrule
+New episode & $(0.02,0.98)$ & $4.00$\\
+Occupied frame & $(0.5,0.5)$ & $27.27$\\
+Quasi-stationarity & $\nu_A$ with $\lambda_A=0.98020824\ldots$ & $50.53$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+For example, $q_A(1)=(0.99+0.51)/2=0.75$. The entry law is the
+normalized incoming flux from node 3. Multiplying it by $v$ verifies
+Eq.~\eqref{eq:residence}. Appendix~\ref{sec:checktimes} reproduces all
+three means and bounds the last one by traversing edges.
+
+\subsection{Why reversibility orders the means}
+For a finite reversible chain with irreducible $K_A$ and possible escape,
+$K_A$ is self-adjoint in the inner product weighted by $\pi(\cdot\mid A)$.
+Expand the constant unit vector $\one$ in an orthonormal eigenbasis.
+Let $w_j$ be its squared coefficients and $\theta_j$ the corresponding
+eigenvalues. Then $\sum_jw_j=1$,
+\[
+ q_A(1)=\langle\one,K_A\one\rangle=\sum_j w_j\theta_j,\qquad
+ \frac{t_{\rm rem}}{\dt}=
+ \langle\one,(I-K_A)^{-1}\one\rangle=\sum_j\frac{w_j}{1-\theta_j}.
+\]
+The function $x\mapsto(1-x)^{-1}$ is convex and increasing for $x<1$.
+Jensen's inequality and $\theta_j\le\lambda_A$ give
+\begin{equation}
+ \boxed{t_{\rm res}\le t_{\rm rem}\le t_{\rm qs}.}
+ \label{eq:order}
+\end{equation}
+The upper bound also follows from the variational characterization of
+Aldous and Fill~\cite{aldous}. A constant one-step escape probability
+throughout $A$ makes all three equal, as in Eq.~\eqref{eq:four}.
+
+\note{Finite segments}{An initial frame inside $A$ may already be part
+of an episode. A final frame inside $A$ leaves the exit time censored.
+Preserve these flags. Selecting only fully observed episodes favors
+short ones. A restart or gap supplies no evidence for an exit.}
+
+\clearpage
+\section{Bounding escape by traversing edges}\label{sec:survive}
+
+Given a candidate $A$ and a fitted one-step Markov law, propagate the
+survival probability from each possible starting node. Two vectors
+suffice. The superscript counts steps and distinguishes survival from
+the observed outgoing total $s_i$.
+\begin{equation}
+ s_i^{(0)}=1,\qquad
+ s_i^{(n+1)}=\sum_{j\in A}p_{ij}s_j^{(n)},\qquad
+ s_i^{(n)}=\Prob_i(H_{A^c}>n).
+ \label{eq:survivalwalk}
+\end{equation}
+Retain the full outgoing total when converting counts to $p_{ij}$.
+Keep self-loops. Renormalizing the internal edges to sum to one would
+make every survival probability equal to one.
+
+\subsection{A stopping rule with time units}
+For a positive vector $s^{(n)}$, form the minimum $\ell_n$ and maximum
+$u_n$ of $s_i^{(n+1)}/s_i^{(n)}$. The Collatz--Wielandt bounds give
+\begin{equation}
+ \ell_n\le\lambda_A\le u_n,\qquad
+ \boxed{\frac{\dt}{1-\ell_n}\le t_{\rm qs}\le\frac{\dt}{1-u_n}} .
+ \label{eq:survbounds}
+\end{equation}
+Indeed, multiply $\ell_n s^{(n)}\le K_A s^{(n)}\le u_n s^{(n)}$ by
+$\nu_A$ and use Eq.~\eqref{eq:qsd}. For primitive $K_A$ (some power
+is strictly positive) the ratios converge to the Perron root~\cite{perron}.
+Reversibility is unnecessary. If $u_n=1$ the upper time bound is
+still infinite.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{.89\linewidth}{@{\extracolsep{\fill}}rrr@{}}
+\toprule
+\shead{Index $n$} & \shead{Lower bound in steps} & \shead{Upper bound in steps}\\
+\midrule
+0  & 2.0408 & 100.0000\\
+4  & 2.6081 & 52.2404\\
+12 & 37.6948 & 50.5337\\
+20 & 50.4465 & 50.5262\\
+30 & 50.5259 & 50.5261\\
+\bottomrule
+\end{tabular*}
+\end{center}
+These are outward-rounded bounds for Eq.~\eqref{eq:threeclocks}.
+Stop when the interval is narrow enough for the question, or lies
+entirely above or below the lifetime being tested. A common rescaling
+after computing each ratio prevents underflow. Track the accumulated
+scale separately when absolute survival is needed.
+
+\subsection{Computational and physical limits}
+A pass scans outgoing edges of nodes in $A$ with $O(|A|)$ working
+storage beyond adjacency and membership. Slow convergence, reducibility,
+zero survival or unsupported rows require diagnostics. Report an
+unresolved interval when appropriate. These are numerical bounds for a
+given transition law. Sampling error and model bias require separate
+checks against independent survival data.
+
+\clearpage
+\section{Can a basin be unique?}\label{sec:unique}
+
+A local minimum is a statement about an ordering of cells. A deterministic
+basin of attraction is a statement about the asymptotic destination of
+a flow. In an irreducible finite stochastic system, any nonempty target
+is eventually visited with probability one. The order and timing of visits
+carry the information we need.
+
+\subsection{A boundary state that symmetry cannot assign}
+Consider two long-lived states $A,B$ linked by a short-lived state $s$.
+At each step either end enters $s$ with probability $\delta=10^{-3}$ and
+otherwise stays put. From $s$ the next step goes to either end with equal
+probability.
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,font=\small]
+ \node[sink,minimum size=9mm] (a) at (-4.1,0) {$A$};
+ \node[vertex,minimum size=9mm] (s) at (0,0) {$s$};
+ \node[sink,minimum size=9mm] (b) at (4.1,0) {$B$};
+ \draw[arrow] (a.24) -- node[above] {$\delta$} (s.156);
+ \draw[arrow] (b.156) -- node[above] {$\delta$} (s.24);
+ \draw[arrow,rust] (s.204) -- node[below] {$1/2$} (a.336);
+ \draw[arrow,rust] (s.336) -- node[below] {$1/2$} (b.204);
+\end{tikzpicture}
+\end{center}
+\figtext{fig:bridge}{The end states have identical holding probabilities
+$1-\delta$ (omitted). Exchanging their labels leaves the dynamics unchanged.}
+
+The next destination from $s$ is uncertain even with infinite data.
+Assigning it permanently to either side breaks the symmetry. A deterministic
+tie rule is useful for reproducibility but has no physical preference to
+recover. Here the mean time to leave $A$ is $\dt/\delta$.
+The mean time $t_{AB}$ to reach $B$ from $A$ obeys
+\[
+ t_{AB}=\frac{\dt}{\delta}+\dt+\tfrac12 t_{AB}
+ \quad\Longrightarrow\quad t_{AB}=2(\delta^{-1}+1)\dt.
+\]
+Half the excursions return. Moving the stopping boundary by a single
+vertex changes the question being answered.
+
+\subsection{Direction matters away from equilibrium}
+Consider a ring of four states. Each step advances clockwise with
+probability $0.9$ and otherwise stays. The stationary law is uniform.
+Every forward edge passes the SSD inequality in
+Section~\ref{sec:ssd}, so following it produces a cycle. A stationary
+current $J_{ij}=\pi_i p_{ij}-\pi_jp_{ji}$ can sustain a preferred direction
+without any downhill ordering by population.
+
+For a stationary chain with positive $\pi_i$, the time-reversed transition
+law is $p^*_{ij}=\pi_jp_{ji}/\pi_i$. First hits under $p$ predict the next
+core. First hits under $p^*$ describe the last core visited. Between
+opposite targets on this ring those answers disagree at either intermediate
+state. Reversible models make the two laws coincide~\cite{tpt,landim}.
+
+\note{A limit on uniqueness}{Even a known transition law and a fixed
+observation time can leave several equally plausible boundary assignments.
+Report what is identifiable, including ambiguous fates and the direction of
+conditioning.}
+
+\clearpage
+\section{A core, its basin and the boundary}\label{sec:boundary}
+
+Use four distinct objects to describe the example in
+Figure~\ref{fig:bridge}. They answer different experimental questions.
+
+\shead{Metastable core.} A set $C_a$ is a proposed recurrent interior
+used as a target. Choose disjoint cores. Here the two targets are
+$\{A\}$ and $\{B\}$. Core selection is provisional until the kinetic
+checks on the interior and exchanges have been performed.
+
+\shead{Probabilistic membership.} For each starting node $i$, the vector
+$h_i^{(a)}$ gives the probability of hitting each core first. For $s$ it
+is $(1/2,1/2)$. These probabilities describe variation between future
+paths. Report estimation uncertainty separately.
+
+\shead{Basin of attraction.} At a specified resolution, associate
+states with their most likely next core when this preference is
+supported. A hard map $g$ can extend these assignments to every state
+for counting. Record the convention for ties and weak preferences.
+That map is one possible representation of the dynamics.
+
+\shead{Transition region.} Preserve states with competing destinations
+as an explicit region. Here it contains $s$. During a crossing it can
+be useful to carry the last core label until a different core is reached,
+as in milestone models~\cite{guarnera}. This history-dependent label
+can differ on two visits to the same node. It requires ordered trajectories.
+
+\subsection{When an entrance fails the interior test}
+Assign $s$ to the left, so the tested region is $U=\{A,s\}$. Starting
+at $s$, the very next step reaches $B$ half the time. Therefore any
+worst-case test including that start has
+\[
+ \max_{i\in U}\Prob_i(H_{U^c}\le n)\ge\tfrac12\quad(n\ge1),
+ \qquad \Exp_A H_B=2002 .
+\]
+Assigning $s$ to the right simply exchanges the problem. At 30 steps
+the exit probabilities from $A$ and $s$ are $0.0144$ and $0.5069$
+respectively. Both follow by propagating Eq.~\eqref{eq:survivalwalk}
+with the two rows $(1-\delta,\delta)$ and $(1/2,0)$. A demand that every
+entrance behave like an equilibrated interior tests the wrong population.
+
+\note{Two experiments to report together}{Use diverse interior starts
+to measure mixing and escape from a specified region. From entries and
+boundary states measure commitment, return to the previous core and
+time to the next core. Report the population and flux of the disputed
+region, and repeat the analysis under alternative assignments. A small
+selected core alone cannot establish that its entire basin has mixed.}
+
+\clearpage
+\studyPart{III}{Discovery}{Principles for discovering basins}
+\section{Which path does relaxation follow?}\label{sec:action}
+
+\subsection{From mechanics to stochastic dynamics}
+The principle of stationary action in mechanics motivates a natural
+question. Is there a functional that identifies a likely path from a
+given starting point to an attractor? Onsager and Machlup developed a
+path description of fluctuations~\cite{onsager}. A precise small-noise
+answer comes from Freidlin--Wentzell theory~\cite{cameronnotes}.
+
+For the illustrative diffusion $dX_t=b(X_t)\,dt+\sqrt{2\eta}\,dW_t$
+with isotropic additive noise, an absolutely continuous path $\phi$ has
+rate functional
+\begin{equation}
+ I_{[0,t]}[\phi]=\frac14\int_0^t
+       \|\dot\phi(s)-b(\phi(s))\|^2\,ds .
+ \label{eq:fw}
+\end{equation}
+In the small-noise limit this gives the leading exponential cost
+$\exp(-I/\eta)$ of following a narrow tube around the path. The deterministic
+relaxation $\dot\phi=b(\phi)$ has zero cost. Forcing an escape can cost
+positive action. Minimizing over durations and paths defines the
+quasipotential relative to an attractor $A$,
+\[
+ V_A(x)=\inf_{t>0}\;\inf_{\phi(0)\in A,\,\phi(t)=x} I_{[0,t]}[\phi].
+\]
+This formulation also applies to nongradient drift. A finite-noise
+Onsager--Machlup functional can contain additional terms. Inferring a
+drift, noise model and small-noise scaling from counts at a single lag
+requires further assumptions.
+
+\subsection{A discrete path has an exact likelihood}
+For a Markov chain started at $i_0$, a particular sequence
+$\gamma=(i_0,\ldots,i_n)$ has negative log probability
+\begin{equation}
+ -\log\Prob_{i_0}(\gamma)=
+ -\sum_{m=0}^{n-1}\log p_{i_m i_{m+1}}.
+ \label{eq:path}
+\end{equation}
+With a specified target and unconstrained arrival step, Dijkstra's
+algorithm finds a most probable first-arrival path using the nonnegative
+edge costs $-\log p_{ij}$. Fixed-duration paths require a time constraint.
+Both optimizations require a target. Changing the lag or eliminating
+waiting steps can change the ranking. Greedy one-step choices need not
+maximize the probability of a complete path.
+
+\subsection{The missing multiplicity of paths}
+Consider mutually exclusive first-arrival histories. A single route to
+$A$ carries probability $0.4$. One hundred routes to $B$ each carry
+probability $0.006$. The most probable individual route reaches $A$.
+The probability of relaxing to $B$ is $0.6$. More generally, if $\Gamma_B$
+collects all histories that hit $B$ first, then
+\[
+ -\log\Prob_i(\Gamma_B)
+ =-\log\sum_{\gamma\in\Gamma_B}\exp[-\mathcal S(\gamma)],
+ \qquad \mathcal S(\gamma)=-\log\Prob_i(\gamma).
+\]
+The sum preserves the statistical weight of parallel routes. This is
+why a representative pathway can be informative about mechanism and still
+misidentify the preferred destination~\cite{flows}.
+
+\clearpage
+\section{Which destination wins?}\label{sec:committor}
+
+\subsection{First hits provide a stopping rule}
+For disjoint cores $A,B$ let $H_D=\inf\{n\geq0:X_n\in D\}$ and assume
+$A\cup B$ is reached almost surely. Stop at its first hit. The forward
+committor $h_i$ is the probability that this hit occurs in $B$.
+A first-step decomposition yields~\cite{tpt}
+\begin{equation}
+ h_i=\Prob_i(H_B<H_A),\qquad
+ h|_A=0,\quad h|_B=1,\quad
+ h_i=\sum_j p_{ij} h_j\quad(i\notin A\cup B).
+ \label{eq:h}
+\end{equation}
+For several cores $C_a$ use $h_i^{(a)}=\Prob_i(X_{H_C}\in C_a)$,
+$C=\bigcup_a C_a$. The probabilities sum to one. A hard label can select
+the largest component. A state with probabilities $(0.50,0.50)$ has
+an intrinsically ambiguous fate. The equations can be solved by sparse
+iteration or estimated by stopped walks.
+
+\subsection{Maximum Caliber and conditional trajectories}
+On a finite set of paths with a uniform reference, Maximum Caliber
+maximizes $\mathcal C[Q]=-\sum_\gamma Q(\gamma)\log Q(\gamma)$ subject
+to dynamical constraints~\cite{presse,dixit}. With the chain's path law
+$\mathcal P_i$ as reference, minimizing relative entropy connects this
+idea directly to the committor. Let $E=\{H_B<H_A\}$ and $h_i>0$. For
+any path law $Q$ supported on $E$,
+\begin{equation}
+ D_{\rm KL}(Q\Vert\mathcal P_i)
+ =D_{\rm KL}(Q\Vert\mathcal P_i(\cdot\mid E))-\log h_i .
+\end{equation}
+The minimum is $-\log h_i$ and the optimizer is the conditional path law.
+Before the hit its transitions obey the Doob transform
+\[
+ p^{(B)}_{ij}=p_{ij}\frac{h_j}{h_i}\qquad(0<h_i,\ i\notin A\cup B).
+\]
+One can therefore generate paths conditioned on reaching the preferred
+core. Gao, Liu and Tse develop the optimal-control connection for Markov
+jump processes~\cite{gao}. The destination sets remain inputs.
+
+\subsection{A variational principle on the edges}
+In a reversible model the conductances $c_{ij}=\pi_i p_{ij}=c_{ji}$ turn
+the graph into an electrical network. On a connected graph with positive
+stationary weights, the committor uniquely minimizes
+the Dirichlet energy for the specified boundary values~\cite{dirichlet,tpt},
+\begin{equation}
+ \operatorname{cap}(A,B)=
+ \min_{f|_A=0,\,f|_B=1}\,
+ \frac12\sum_{i,j}c_{ij}(f_i-f_j)^2 .
+ \label{eq:dir}
+\end{equation}
+Varying any interior $f_i$ recovers Eq.~\eqref{eq:h}. The minimum is
+the effective conductance between the cores, in units of stationary
+probability per step. Restricting $f$ to binary values gives the minimum
+cut, an upper bound on capacity. For two equal conductances $c$ in series
+the respective values are $c/2$ and $c$. Outside detailed balance the
+forward hitting equation still holds, while this symmetric energy generally
+changes the problem.
+
+\clearpage
+\section{Which barrier determines resolution?}\label{sec:barriers}
+
+Several graph constructions assign a height or a cost to separating
+regions. To compare them, fix two disjoint cores $A,B$ and specify the
+ensemble. For the first three constructions assume equilibrium with
+positive stationary weights and detailed balance.
+
+\subsection{Cell free energies and disconnectivity}
+Flood the graph in order of increasing cell free energy $F_i$. The first
+level at which a path joins the two cores is the communication height
+\[
+ H_F(A,B)=\min_{\gamma:A\to B}\ \max_{i\in\gamma} F_i .
+\]
+A barrier measured from the lowest cell of $A$ subtracts
+$\min_{i\in A} F_i$. The nodal hierarchy of~\cite{prada} records such
+mergers. The four-state landscape gives zero height above either minimum.
+Merging many cells changes their statistical weight. Comparing profiles
+across grids therefore requires a consistent reference measure.
+
+\subsection{Cut flux and electrical capacity}
+With $c_{ij}=\pi_i p_{ij}$, minimize the one-way stationary flux across
+a separating cut,
+\[
+ C_{\rm cut}(A,B)=\min_{A\subseteq U\subseteq V\setminus B}
+                  \sum_{i\in U,\,j\notin U} c_{ij}.
+\]
+Krivov and Karplus use cut statistics to construct disconnectivity graphs
+and barrier-preserving free-energy profiles~\cite{krivov04,krivov06}.
+An unconstrained minimum cut and a profile constrained by the population
+on one side answer different questions. Converting a flux to a logarithmic
+height requires an explicit reference flux and lag.
+
+The continuous-valued minimization in Eq.~\eqref{eq:dir} accounts for
+returns along the path. In the same normalization~\cite{bovier},
+\[
+ \operatorname{cap}(A,B)
+ =\sum_{i\in A}\pi_i\,\Prob_i(H_B<H_A^+)\le C_{\rm cut}(A,B),
+ \qquad H_A^+=\inf\{n\ge1:X_n\in A\}.
+\]
+A stay counts as an immediate return here. Series links reduce capacity
+and parallel channels add conductance. For the exhaustive pairs in
+Eq.~\eqref{eq:four}, both fluxes equal $\epsilon/2$ per step. The ratio
+$\dt\,\pi(A)/\operatorname{cap}(A,B)=\dt/\epsilon$ gives the mean exit
+time because every state of $A$ has the same hazard. General first-passage
+predictions require a starting law and treatment of recrossings.
+
+\subsection{Quasipotential and activation free energy}
+The quasipotential in Section~\ref{sec:action} measures a small-noise
+fluctuation cost relative to a chosen attractor, including in driven
+systems. A thermal activation model relates a measured time to
+$\Delta F^\ddagger$ by
+$t_{A\to B}\simeq t_0\exp[\Delta F^\ddagger_{A\to B}/(\kb T_{\rm bath})]$.
+Regrouping by activation thresholds is useful when this model is
+justified~\cite{wales}. Diffusion and recrossings affect the prefactor
+$t_0$. We would report time directly unless a calibrated barrier model
+supports the conversion.
+
+\clearpage
+\section{How can the graph suggest cores?}\label{sec:methods}
+
+The committor tells us how to assign a microstate once we have selected
+targets. Selecting the targets is a separate inference problem. Several
+approaches provide complementary tests for a successor to SSD.
+
+\subsection{Return probabilities and kinetic hubs}
+Guarnera and Vanden-Eijnden~\cite{guarnera} record visits to a sequence
+of trial milestones. Let $\Gamma_{ij}$ be the chance of hitting milestone
+$j$ before returning to $i$ after visiting $i$, counting a return only
+after visiting a distinct milestone. A search heuristic follows
+$j^*(i)=\arg\max_{j\ne i}\Gamma_{ij}$. Like SSD, this heuristic gives each state a preferred destination.
+Its ranking includes excursions through intermediate states.
+
+For a candidate target set $M$, their metastability index is
+\[
+ \rho(M)=
+ \frac{\max_{i\in M}\max_{j\in M\setminus\{i\}}\Gamma_{ij}}
+      {\min_{i\notin M}\max_{j\in M}\Gamma_{ij}} .
+\]
+A small value favors targets that are easy to reach from outside and
+unlikely to exchange visits before a return. Several sizes of $M$ may be
+credible. The underlying milestone sequence can be analyzed directly
+when available. Exhaustive pair storage and subset searches would be
+expensive on a large network.
+
+\subsection{Contraction of cycles and rare transitions}
+Gan and Cameron~\cite{gan} construct a hierarchy of critical time scales
+from dominant transitions, cycle contraction and updated escape costs.
+Their analysis connects optimal $W$-graphs and spectra in regimes with
+exponentially small rates, such as $k_{ij}=a_{ij}\exp(-U_{ij}/\eta)$.
+It covers irreversible dynamics as well. Cameron's minimum-spanning-tree
+construction gives a related result for energy landscapes~\cite{mst}.
+Applying the asymptotics to a single finite-temperature count graph
+requires evidence for the assumed scaling.
+
+\subsection{Watching the graph evolve}
+Equation (7) and Figures 2B and 5 of the SSD paper~\cite{prada} already
+vary the observation time by applying SSD to $S(\dt)^m$. For a Markov
+model this represents propagation to $m\dt$. Okushima et al.~\cite{oku}
+relate rearrangements of the most probable transition graph to slow
+relaxation modes. We can also start from a proposed partition and measure
+how much memory of its labels remains at that lag. Sections~\ref{sec:mpp}
+to~\ref{sec:compression} develop this second question.
+
+\subsection{Use a common test for the candidates}
+The distinction in Section~\ref{sec:boundary} matters here. A method
+can predict the next core well yet place a boundary in a region of
+rapid recrossings. For each proposed set of cores, check the first-hit
+predictions at the boundary and the relaxation of the surrounding interiors.
+Reserve independent trajectories for this comparison. When the graph
+is the sole input, mark conclusions as predictions of its transition law.
+
+\clearpage
+\section{From local persistence to global metastability}\label{sec:mpp}
+
+Suppose we can merge any two nodes, add their outgoing counts and
+redirect all arrivals to the merged node. What should we merge first?
+Jain and Stock's Most Probable Path (MPP) approach~\cite{stock} gives
+a local answer. A variational approach asks how much an entire partition
+improves after a proposed move. The two questions lead to different rules.
+
+\subsection{Begin with the lowest return probability}
+For a hard partition $\mathcal B$ of the observed states, write
+$\pi_A=\sum_{i\in A}\pi_i>0$. At a fixed lag $t_n=n\dt$ aggregate the
+stationary joint law from Section~\ref{sec:trajectory},
+\begin{equation}
+ f_{AB}^{(n)}=\sum_{i\in A,\,j\in B}f_{ij}^{(n)},\qquad
+ \bar P^{(n)}_{AB}=\frac{f_{AB}^{(n)}}{\pi_A},\qquad
+ q_A(n)=\bar P^{(n)}_{AA}.
+ \label{eq:aggregate}
+\end{equation}
+The diagonal $q_A(n)$ is the chance of observing $A$ again given a
+start in $A$ drawn from its conditional stationary population.
+The transition-probability variant of MPP~\cite{mppcode} repeats
+\[
+ A=\arg\min_C q_C(n),\qquad
+ B=\arg\max_{D\ne A}\bar P^{(n)}_{AD},\qquad U=A\cup B .
+\]
+Sum incident flows and populations. In particular,
+$f_{UU}=f_{AA}+f_{AB}+f_{BA}+f_{BB}$, suppressing the lag index.
+Both directions of internal exchange become stays. The new diagonal
+is $f_{UU}/(\pi_A+\pi_B)$. With empirical pairs, use their row totals
+as the weights. Recompute the ranking and record ties. Cutting the
+resulting hierarchy can involve a persistence threshold and minimum
+populations. These choices must accompany any reported state count.
+
+MPP can merge states with equal populations. In Eq.~\eqref{eq:four}, each
+microstate has $q_i(1)=0.4995$. Whichever is selected first joins its
+partner. The resulting pair has $q_A(1)=0.999$. At $1000$ steps its
+return probability is $0.568$, while only $0.368$ have stayed inside
+throughout. Equation~\eqref{eq:residence} interprets $q_A(1)$ in terms
+of entry episodes at the sampling lag. Converting a cut on $q_A(n)$ to
+a quasi-stationary lifetime requires additional assumptions.
+
+\subsection{What happens if the number of groups is free?}
+For a fixed number of macrostates, maximizing
+$\operatorname{tr}\bar P^{(n)}=\sum_A q_A(n)$ is a metastability
+criterion used in Markov state modeling~\cite{bowman}. Its upper bound
+grows with the number of groups. Even the four-state example gives
+the same trace $1.998$ for the four singletons and the two physical pairs
+at one step. A population-weighted score $\sum_A\pi_A q_A(n)$ has the
+opposite problem. Placing everything in one group always attains its
+upper bound of one. We need a reference for how often a match would
+occur by chance.
+
+\note{A threshold depends on the discretization}{Split each physical
+pair into $m$ interchangeable labels as in Section~\ref{sec:refine}.
+Every label then has $q_i(1)=0.999/m$, while its parent basin retains
+$q_A(1)=0.999$. Any group of $k$ labels from that basin has diagonal
+$0.999k/m$. Consequently the trace is identical for every subdivision
+that keeps the two physical basins separate.}
+
+\clearpage
+\section{What the 2009 funnel already tests}\label{sec:mcl}
+
+The observed transition law supplies a random walk with a physical
+sampling interval. Retain the measured stays and direction of each
+edge. A uniform walk over neighbors, an added self-loop or a teleportation
+step changes the dynamics. Such alternatives can be useful controls.
+
+\subsection{Expansion and inflation}
+Markov Clustering (MCL), introduced by van Dongen~\cite{mcl}, alternates
+two operations. In the row convention, starting at $W=T$, a common
+iteration is
+\begin{equation}
+ B=W^2,\qquad W'_{ij}=\frac{B_{ij}^{\,p}}{\sum_k B_{ik}^{\,p}},
+ \qquad p>1 .
+ \label{eq:mcl}
+\end{equation}
+Expansion combines paths through intermediate nodes. Inflation favors
+the larger entries in each row, progressively isolating groups.
+The first expansion propagates the original chain for two steps. Once
+inflation acts, subsequent powers propagate an altered chain. The
+exponent $p$ has no intrinsic time units. Sparse expansion may also
+introduce many edges. Report pruning rules and their effect on the result.
+
+Gfeller, De Los Rios, Caflisch and Rao~\cite{gfeller} used MCL on
+conformational networks. Their Figure~4 shows a trajectory of alanine
+dipeptide expressed through the basins and barriers assigned to the
+sampled configurations. In that construction, clustering precedes the
+description of the trajectory. Section~\ref{sec:compression} asks what
+happens if the cost of describing the trajectory guides the clustering.
+
+\subsection{Revisiting the original comparison}
+Text S2 of the SSD paper~\cite{prada} reports eleven communities from
+greedy modularity optimization on the funnel, splitting basin $a$ into
+five. By contrast, the following counts come from its Table S1 for MCL
+at $p=1.3$. Columns have been matched to SSD labels.
+\begin{center}
+\begin{tabular*}{.91\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+\shead{SSD basin} & $a$ & $b$ & $c$ & $d$ & $e$ & $f$ & \shead{Total}\\
+\midrule
+All nodes & 59 & 29 & 54 & 24 & 50 & 25 & 241\\
+In matched MCL module & 56 & 29 & 54 & 24 & 49 & 25 & 237\\
+\bottomrule
+\end{tabular*}
+\end{center}
+The $98.34\%$ agreement counts nodes equally. We lack a kinetic error
+estimate for the four differences. A disputed low-population bridge
+could carry much of the reactive flux.
+
+\note{Repeat the comparison blind}{Hide both the reference assignments
+and the number six. Compare the MCL partitions across $p$, the MPP
+hierarchy and partitions proposed at several physical lags. Use independent
+relaxation and escape measurements to decide which splits survive.
+Only then compare against SSD.}
+
+\clearpage
+\section{Stability at a physical lag}\label{sec:stability}
+
+Let $Y_k=g(X_k)$ denote the group occupied at frame $k$. Independent
+stationary draws agree with probability $\sum_A\pi_A^2$. Subtracting
+this baseline from the observed match probability gives
+\begin{equation}
+ \boxed{\displaystyle
+ r_n(g)=\Prob(Y_0=Y_n)-\sum_A\pi_A^2
+       =\sum_{A\in\mathcal B}\pi_A[q_A(n)-\pi_A].}
+ \label{eq:lagscore}
+\end{equation}
+This is the sum of the autocovariances of the group indicators.
+It assigns zero to the single-group partition. It also assigns zero to
+every partition of an independent sequence at any positive lag.
+A small population limits a basin's contribution even if it persists
+for a very long time. Inspect each basin separately.
+
+\subsection{The link to Text S2}
+Expanding Eq.~\eqref{eq:lagscore} at one step gives
+\[
+ r_1(g)=\sum_{ij}(\pi_i p_{ij}-\pi_i\pi_j)\one\{g(i)=g(j)\}.
+\]
+With stationary populations and the transpose convention of the 2009
+paper, this is precisely its Text S2, Eq.~(1)~\cite{prada}.
+Delvenne, Yaliraki and Barahona~\cite{stability} connect this modularity
+to Markov Stability. Their original discrete definition takes
+$\min_{0\le k\le n}r_k(g)$ for a Markov walk. We report $r_n$ at a
+specified lag and examine the intervening curve. A periodic return can
+produce a high endpoint score after an earlier loss of association.
+At very long lags in a mixing system all the scores approach zero.
+
+\subsection{What a merge changes on the graph}
+Merging groups $A$ and $B$ adds two cross terms to the match probability
+and $2\pi_A\pi_B$ to the baseline. The exact gain at fixed $n$ is
+\begin{equation}
+ \boxed{\Delta r_n=f_{AB}^{(n)}+f_{BA}^{(n)}-2\pi_A\pi_B.}
+ \label{eq:gain}
+\end{equation}
+Thus only pairs joined by positive flow at this lag can have a positive
+gain. Sum incident flows when contracting a pair. Greedy contractions
+can miss the global maximum. Test alternative merge orders, splits and
+single-node moves. The gain sees only the symmetric part of the flux,
+so keep directions for first-hit predictions.
+
+\note{Which edges count?}{At $n>1$, a relevant pair can lack a direct
+one-step edge. Count lagged pairs within intact segments or sample
+$n$ steps under a fitted Markov law. For a fixed partition we can
+accumulate label matches directly. Searching many partitions may require
+storing a much denser graph. Neither calculation requires diagonalization.}
+
+\clearpage
+\continued{sec:empirical}{How to score candidates from finite segments}
+For each lag count the pairs $(x_k,x_{k+n})$ with $0\le k\le\ell_r-n$
+within segment $r$. The two empirical marginals $l_A$ and $d_A$ of the
+normalized group counts $\hat f$ can differ. A descriptive estimate
+using independent draws from those marginals is
+\[
+ \hat r_n=\sum_A(\hat f_{AA}-l_A d_A),\qquad
+ \Delta\hat r_n=\hat f_{AB}+\hat f_{BA}-l_A d_B-l_B d_A.
+\]
+This estimates stationary persistence when the data represent that
+ensemble. It cannot correct a biased preparation. Use the same marginals
+in empirical information scores. Overlapping windows share observations.
+Resample whole trajectories or long blocks, respecting segment boundaries.
+Estimate uncertainty again after repeating the partition search.
+
+\subsection{A graph operation for each of three questions}
+For the same lagged counts consider a proposed merger $A,B$. Draw the
+two groups as a single node $U$. Its arrivals and departures include all
+edges touching either old group. For a random walk to carry a physical
+time label, the lagged counts must retain stays.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\small]
+ \node[vertex] (x) at (0,0) {$C$};
+ \node[vertex] (a) at (2.55,.84) {$A$};
+ \node[vertex] (b) at (2.55,-.84) {$B$};
+ \node[vertex] (y) at (5.1,0) {$D$};
+ \draw[arrow] (x) -- node[above,sloped] {$f_{CA}$} (a);
+ \draw[arrow] (x) -- node[below,sloped] {$f_{CB}$} (b);
+ \draw[arrow,rust] (a) to[bend left=26] (b);
+ \draw[arrow,rust] (b) to[bend left=26] (a);
+ \draw[arrow] (a) -- node[above,sloped] {$f_{AD}$} (y);
+ \draw[arrow] (b) -- node[below,sloped] {$f_{BD}$} (y);
+ \node[font=\large] at (6.25,0) {$\Longrightarrow$};
+ \node[vertex] (xx) at (7.45,0) {$C$};
+ \node[sink] (u) at (10.8,0) {$U$};
+ \node[vertex] (yy) at (14.15,0) {$D$};
+ \draw[arrow] (xx) -- node[above] {$f_{CA}{+}f_{CB}$} (u);
+ \draw[arrow] (u) -- node[above] {$f_{AD}{+}f_{BD}$} (yy);
+ \draw[arrow,rust] (u.125) to[out=130,in=50,looseness=4.6]
+ node[above] {$f_{UU}$} (u.55);
+\end{tikzpicture}
+\end{center}
+\figtext{fig:fluxmerge}{Selected incident edges at lag $n$. The new
+self-loop sums all four entries of the old $A,B$ block, including any
+old self-loops. The same addition works for unnormalized counts.}
+
+\shead{MPP.} Choose the least persistent node and rank its other
+destinations by conditional probability.
+
+\shead{Excess persistence.} The two flows between $A$ and $B$ and their
+populations suffice to evaluate Eq.~\eqref{eq:gain}. A local maximum can
+depend on merge order, as Section~\ref{sec:greedy} demonstrates.
+
+\shead{Prediction.} Two nodes with nearly identical destinations may
+share little direct flow. To measure the lost information, check how
+their arrival and departure distributions change. Section~\ref{sec:infomerge}
+derives a local update that includes both directions.
+
+\clearpage
+\section{What must a compressed trajectory retain?}\label{sec:compression}
+
+\subsection{A short code for an exact itinerary}
+Rosvall and Bergstrom~\cite{infomap} ask how many bits per step it takes
+to describe a walk. In a two-level code, one dictionary identifies the
+module entered and each module has a local dictionary for its nodes and
+an exit symbol. Reusing names in separate modules is economical when
+exits are infrequent. The decoder can still recover the visited nodes.
+
+For the stationary walk at the chosen step, let $a_A=\sum_{B\ne A}f_{AB}$
+be the exit frequency of $A$, $a=\sum_A a_A$ and $b_A=\pi_A+a_A$.
+Stationarity equates entry and exit frequencies for each group. The
+two-level map equation in bits per step is
+\[
+ L_{\rm map}(g)=a\,H\big((a_A/a)_A\big)+
+ \sum_A b_A\,H\big((\pi_i/b_A)_{i\in A},\,a_A/b_A\big).
+\]
+Here $H$ is Shannon entropy in bits. Omit unused dictionaries and take
+$0\log_2 0=0$. This rate relies on the chosen code and stationary walk.
+For many short segments the cost of identifying the initial module also
+matters. Retain physical waiting steps and document any change of walk.
+
+\subsection{A short description that preserves prediction}
+Suppose we keep only $Y_k=g(X_k)$. Faccin, Schaub and
+Delvenne~\cite{faccin} study the mutual information between these labels
+at a given lag. For our hard partitions define
+\begin{align}
+ I_n(g)&=I(Y_0;Y_n)=
+     \sum_{A,B:\,f_{AB}^{(n)}>0} f_{AB}^{(n)}
+      \log_2\frac{f_{AB}^{(n)}}{\pi_A\pi_B}, \label{eq:autoinfo}\\
+ \mathcal L_n(g)&=I(X_0;X_n)-I_n(g)\ \ge 0 . \label{eq:loss}
+\end{align}
+The inequality follows by processing each endpoint through $g$.
+Keeping all labels attains zero loss. Keeping one label minimizes storage.
+A useful comparison asks how far we can simplify the representation at
+an acceptable loss of predictive information. The state predictive
+information bottleneck used by Wang et al.~\cite{spib} learns a representation
+from molecular features. The calculation above needs only discrete pairs.
+
+\note{Two traps}{A deterministic rotation of four equiprobable states
+preserves two bits at every lag while leaving each state at every step.
+Also, $\mathcal L_n=0$ at one lag concerns two endpoints. It gives no
+general guarantee about waiting times, past dependence or first passage.
+Check these against the ordered trajectories.}
+
+\clearpage
+\section{The predictive cost of a merge}\label{sec:infomerge}
+
+Suppose a change to a partition merges $A,B$ into $U$ at both ends of
+the observed pairs. Slonim and Tishby~\cite{aib} use the information
+lost by merging clusters in the information bottleneck. Here a single
+partition serves both the source and the destination. The two-sided
+loss is a special case of information-theoretic co-clustering
+by Dhillon, Mallela and Modha~\cite{itcc}. We can evaluate its change
+on the graph of Figure~\ref{fig:fluxmerge}.
+
+\subsection{An exact update on incident edges}
+Fix $n$ and omit its superscript from the stationary flows. Define
+$\phi(x)=x\log_2 x$ with $\phi(0)=0$ and
+$b(x,y)=\phi(x+y)-\phi(x)-\phi(y)$. Both marginals equal $\pi$, so
+\[
+ I_n(g)=\sum_{C,D}\phi(f_{CD})-2\sum_C\phi(\pi_C).
+\]
+Let $S=\{A,B\}$ and $f_{UU}=\sum_{C,D\in S}f_{CD}$. Denote the
+coarser map by $g'$. All entries with neither endpoint in $S$ cancel.
+The exact difference in bits per pair is
+\begin{equation}
+ \begin{aligned}
+ \Delta I_{A,B}&= I_n(g')-I_n(g)\\
+ &=\sum_{C\notin S}
+     \big[b(f_{AC},f_{BC})+b(f_{CA},f_{CB})\big]\\
+ &\quad+\phi(f_{UU})-\sum_{C,D\in S}\phi(f_{CD})
+                -2b(\pi_A,\pi_B)\ \le 0 .
+ \end{aligned}
+ \label{eq:infogain}
+\end{equation}
+The first line of contributions combines parallel departures and
+arrivals. The next combines the internal block exactly once and adjusts
+both marginals. The sign follows from data processing. For empirical
+pairs with distinct source and destination marginals replace the last
+term by $-b(l_A,l_B)-b(d_A,d_B)$.
+
+\subsection{What this buys on a sparse graph}
+Minimize $-\Delta I_{A,B}$ to discard as few bits as possible at this
+step. With indexed arrivals and departures and efficient lookup of
+matching neighbors, one score needs work proportional to the two
+incident lists. Account for building the incoming index. A scan of
+all candidate pairs may still be quadratic. Pairs without a direct edge
+can have similar predictions. Test any restriction to adjacent pairs
+against an unrestricted small search.
+
+\note{A check before optimizing}{Repeat the update on directed examples
+with self-loops. Compare it with recomputing both endpoint distributions
+after every merge. Appendix~\ref{sec:checkmerge} performs 1800 such
+comparisons. The local update is exact for the given flows. Its greedy
+use to select a whole partition still requires testing.}
+
+\clearpage
+\section{What can we merge without losing a bit?}\label{sec:lossless}
+
+There is a precise answer to the uniqueness question for one particular
+objective. Fix a positive lag $n$ and use the exact stationary joint law
+on states of positive mass. Require $\mathcal L_n(g)=0$ in
+Eq.~\eqref{eq:loss}. What is the coarsest partition that qualifies?
+
+\subsection{Predict in both directions}
+Let $D_+=I(X_0;X_n\mid Y_0)$ and $D_-=I(X_0;X_n\mid Y_n)$.
+The first measures what the initial microstate still tells us about the
+future once we know its group. The second asks the reverse question.
+The chain rule, with $Y_k=g(X_k)$, gives
+\begin{align}
+ \mathcal L_n(g)
+    &=D_+ + I(Y_0;X_n\mid Y_n),\\
+ \max(D_+,D_-)&\le\mathcal L_n(g)\le D_++D_- .
+ \label{eq:directions}
+\end{align}
+The second term in the first line lies between zero and $D_-$ by
+conditional data processing. Exchanging endpoints proves the other
+lower bound. These statements need no Markov assumption.
+
+Write $P_i^+$ for the row $\Prob(X_n=\cdot\mid X_0=i)$ and $P_i^-$
+for $\Prob(X_0=\cdot\mid X_n=i)$. Conditional independence gives
+\begin{equation}
+ \mathcal L_n(g)=0\ \Longleftrightarrow\
+ \left[g(i)=g(j)\ \Longrightarrow\
+ P_i^+=P_j^+\ \text{and}\ P_i^-=P_j^- \right].
+ \label{eq:rows}
+\end{equation}
+Indeed, $D_+=0$ precisely when each initial label has the same predictive
+row as its group. Apply the same argument to $D_-$. Equality of both
+rows defines equivalence classes. They give the unique coarsest lossless
+partition up to naming, and every lossless partition refines it.
+
+For example, let a state remember the last two results of a fair coin.
+A step sends $(a,b)$ to $(b,c)$ with a fresh independent $c$. The next
+state depends only on $b$, the previous one only on $a$. Preserving
+both rows needs all four states at one step. After two steps one
+group suffices. Appendix~\ref{sec:checkmemory} checks this directed example.
+
+\subsection{Why this alone cannot set a time resolution}
+For a reversible Markov chain the two rows coincide and equal the
+corresponding row of $T^n$. Detailed balance makes $T$ similar to a
+real symmetric matrix, so it is diagonalizable. For a row vector $v$,
+$vT^n=0$ if and only if $vT=0$ for every integer $n\ge1$. Take
+$v=e_i^{\mathsf T}-e_j^{\mathsf T}$. The partition in
+Eq.~\eqref{eq:rows} is therefore identical at all finite positive lags.
+If $T$ is invertible, every class is a singleton.
+
+\note{Implication for basin discovery}{The example in
+Section~\ref{sec:selection} has exactly repeated rows. On a general
+graph even a fast mode can retain a tiny amount of information.
+Quantify how much prediction is sacrificed at the requested lag and
+test internal mixing independently. Sampling noise also makes exact
+equality of observed rows an unreliable decision rule.}
+
+\clearpage
+\section{From one forest to an ensemble}\label{sec:forest}
+
+When SSD follows a strict descent, every state except a local minimum
+points to a successor. Paths coalesce and end at roots. A rooted spanning
+forest retains this structure.
+Each nonroot chooses one outgoing edge, each root has none, and directed
+cycles are forbidden. We now let all such forests compete.
+
+\subsection{A time scale controls the number of roots}
+For nonnegative directed rates $k_{ij}$, $i\ne j$, let $L$ be the row
+generator with off-diagonal entries $k_{ij}$ and diagonal entries
+$-\sum_{j\ne i}k_{ij}$. For a stopping rate $q>0$, write $R(F)$ for the
+number of roots. The probability of a forest $F$ is~\cite{avena,applications}
+\begin{equation}
+ \Prob_q(F)=\frac{q^{R(F)}}{Z(q)}
+             \prod_{(i,j)\in F}k_{ij},
+ \qquad \tau=\frac1q .
+ \label{eq:law}
+\end{equation}
+A forest on $N$ nodes contains $N-R(F)$ edges. Every weight thus has
+units of time to the power $-N$. The parameter $\tau$ is the mean of the
+independent exponential stopping clock for a free continuous-time walk.
+
+For a discrete chain, use the auxiliary generator $L_*=(T-I)/\dt$ in
+Eq.~\eqref{eq:law}. Equivalently, work directly with $T$. Before each
+step, stop with probability
+\begin{equation}
+ \alpha=\frac{\dt}{\tau+\dt}.
+ \qquad\text{Then}\qquad
+ \Exp[\text{steps before a free stop}]=\frac{1-\alpha}{\alpha}
+ =\frac{\tau}{\dt}.
+ \label{eq:alpha}
+\end{equation}
+On a visit, propose a step to $j$ with probability $(1-\alpha)p_{ij}$ or
+stop with probability $\alpha$. These are local choices. The marginal
+probability that a vertex becomes a root depends on the entire graph.
+Stays consume steps and are erased as loops. This construction defines
+a random horizon for the observed chain. In general
+$\exp(\dt L_*)\ne T$, so $L_*$ need not be the physical generator.
+
+\subsection{Wilson's algorithm with a stopping clock}
+\begin{enumerate}
+ \setlength{\itemsep}{.2em}\setlength{\parskip}{0pt}
+ \item Start with an empty forest. Pick any vertex outside it.
+ \item Run the chain until it hits the existing forest or the clock
+       stops it. Erase loops in chronological order from the recorded
+       path as the walk progresses. The clock continues to run.
+ \item Attach the remaining path to the tree it hit. If the clock stopped
+       the walk first, make its last vertex a new root.
+ \item Repeat until every vertex is assigned. Sample fresh forests to
+       estimate how often vertices end up in the same tree.
+\end{enumerate}
+This is Wilson's construction with an added common absorbing vertex
+reached at the stopping rate. Removing that vertex leaves a sample from
+Eq.~\eqref{eq:law}~\cite{wilson,avena,loop}. The sampler uses outgoing
+edges and never evaluates $Z(q)$. Any starting order gives the same
+forest law.
+
+\note{Interpretation}{A sampled root is a random stopping location.
+A frequent association across many forests is evidence worth testing.
+Neither object alone establishes a free-energy minimum or a physical basin.}
+
+\clearpage
+\section{From local descent to global forest action}\label{sec:global}
+
+The path cost in Eq.~\eqref{eq:path} has a counterpart for an entire
+forest. Set $u=\tau/\dt>0$ and restrict attention to allowed edges.
+For the discrete model with $k_{ij}=p_{ij}/\dt$, the unnormalized
+weight of a forest is
+\[
+ q^{R(F)}\prod_{(i,j)\in F} k_{ij}
+   =(\dt)^{-N}u^{-R(F)}\prod_{(i,j)\in F}p_{ij}.
+\]
+The factor $(\dt)^{-N}$ is common to every forest. Hence
+$\Prob_\tau(F)\propto\exp[-\mathcal S_\tau(F)]$, with
+\begin{equation}
+ \boxed{\displaystyle
+ \mathcal S_\tau(F)=-\sum_{(i,j)\in F}\log p_{ij}+R(F)\log u .}
+ \label{eq:forestaction}
+\end{equation}
+All logarithms have dimensionless arguments. Each edge contributes once,
+even if the paths of many vertices use it. This action is the negative
+log weight of a combinatorial object up to a constant. It makes no
+small-noise assumption and does not give the probability of an observed
+time series.
+
+\subsection{Two optimization problems}
+\shead{Which forest is most likely?} Attach a common sink to the graph.
+An edge $i\to j$ costs $-\log p_{ij}$ and $i\to\mathrm{sink}$ costs
+$\log u$. Each vertex must reach the sink along a unique directed path.
+A minimum-cost spanning arborescence towards this sink solves the problem.
+One can reverse all arrows for a branching algorithm that uses outward
+trees~\cite{edmonds}. Removing the sink reveals the roots. The cycle
+constraint couples the local decisions. An optimal forest can contain
+uphill edges and several forests can tie.
+
+\shead{Which grouping is most likely?} Write $\Pi(F)$ for the partition
+induced by a forest. A single grouping may have many possible roots and
+tree topologies. For a partition $\mathcal B$ into $k$ groups, let
+$W_{\mathcal B}=\sum_{F:\Pi(F)=\mathcal B}\prod_{(i,j)\in F}p_{ij}$.
+Summing the forest law~\cite{loop} yields
+\begin{equation}
+ \Prob_\tau(\Pi=\mathcal B\mid R=k)
+   =\frac{W_{\mathcal B}}
+    {\sum_{\mathcal D:\,|\mathcal D|=k}W_{\mathcal D}} .
+ \label{eq:conditional}
+\end{equation}
+The factor $u^{-k}$ cancels. Changing the uniform stopping horizon changes
+the mixture of tree counts. At a fixed count the relative odds of two
+partitions are independent of that horizon.
+
+\note{Implication for SSD}{A global optimum is a useful deterministic
+comparison, subject to ties. An ensemble also accounts for multiplicity.
+A scan of $\tau$ cannot correct a preference between two partitions of
+equal size under this law. The physical evidence has to come from the
+transition probabilities and independent tests of relaxation.}
+
+\clearpage
+\section{The link to the temporal hierarchy of 2009}\label{sec:kernel}
+
+Prada-Gracia et al.~\cite{prada} examine where the probability goes
+after a fixed number of steps. Wilson's algorithm gives access to a
+related observable at a random number of steps. Keep $T$ in the
+source-first convention of Section~\ref{sec:ssd}. Denote the root of the
+tree containing $i$ by $r_F(i)$ and define
+\[
+ K_\tau(i,j)=\Prob_\tau\{r_F(i)=j\}.
+\]
+Start the first walk at $i$. It can stop only at the clock because the
+forest is initially empty. Erasing its loops preserves its endpoint.
+Wilson's starting-order invariance then gives this marginal for any
+starting order~\cite{avena,pilavci}.
+
+\subsection{A geometric mixture of propagators}
+Let $G$ be the number of steps before a free stop. With $\alpha$ from
+Eq.~\eqref{eq:alpha}, $\Prob(G=n)=\alpha(1-\alpha)^n$ for $n\ge0$.
+Conditioning on $G$ gives
+\begin{equation}
+ \boxed{\displaystyle
+ K_\tau=\alpha\sum_{n=0}^{\infty}(1-\alpha)^n T^n
+        =[I+u(I-T)]^{-1}=(I-\tau L_*)^{-1}.}
+ \label{eq:kernel}
+\end{equation}
+The inverse is an identity for analysis. Sampling the endpoints of
+geometrically stopped walks estimates rows of $K_\tau$ without forming it.
+The fixed-lag observable $T^n$ in the 2009 hierarchy and the mixture
+$K_\tau$ generally differ even at $n=\Exp[G]$. Applying a nonlinear
+assignment such as SSD after averaging can also change the answer.
+
+\subsection{Three probabilities to keep separate}
+For the four-state system take $u=30$. Direct evaluation gives
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llr@{}}
+\toprule
+\shead{Event} & \shead{Quantity} & \shead{Probability}\\
+\midrule
+Stop on a visit before taking a step & $\alpha$ & $3.23\%$\\
+State 1 is a root in the sampled forest & $K_\tau(1,1)$ & $50.20\%$\\
+States 1 and 2 share any root & $\Prob_\tau(r_F(1)=r_F(2))$ & $96.68\%$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+The second event includes walks that return to their starting vertex
+before stopping. The third depends on the joint forest law. Running
+two independent stopped walks and comparing endpoints would estimate
+a different quantity.
+
+\note{A check that uses both views}{A vertex is a root exactly when
+$r_F(i)=i$. Summing its indicator over vertices gives
+$\Exp_\tau[R]=\operatorname{tr}K_\tau$. The trace connects endpoint
+sampling, tree counting and relaxation modes. None of these operations
+requires a dense matrix in the discovery algorithm.}
+
+\clearpage
+\section{What does counting trees measure?}\label{sec:spectrum}
+
+Consider a finite, irreducible, reversible chain with generator $L$. Let
+$0=\lambda_0<\lambda_1\leq\cdots\leq\lambda_{N-1}$ be the eigenvalues
+of $-L$. The matrix-forest identity gives the partition function and
+the probability generating function of the root count~\cite{avena,applications},
+\begin{align}
+ Z(q)&=\det(qI-L)=\prod_{k=0}^{N-1}(q+\lambda_k),\\
+ \Exp_q[z^{R}]&=\frac{Z(zq)}{Z(q)}
+ =\prod_{k=0}^{N-1}\big[(1-b_k)+b_k z\big],
+ \qquad b_k=\frac{q}{q+\lambda_k}.
+\end{align}
+Each power of $q$ in $Z(q)$ counts one root. Differentiating the generating
+function at $z=1$ gives a useful identity for our experiment,
+\begin{equation}
+ \boxed{\displaystyle
+ \Exp_q[R]=\sum_{k=0}^{N-1}\frac{1}{1+\tau\lambda_k}}
+ \qquad
+ \operatorname{Var}_q(R)=\sum_{k=0}^{N-1} b_k(1-b_k).
+ \label{eq:roots}
+\end{equation}
+In fact $R$ has the law of a sum of independent Bernoulli variables.
+The individual trees need not be independent. At long horizons only
+the stationary mode contributes in the limit. At very short horizons
+the expected count approaches $N$.
+
+\subsection{A connection to relaxation times without diagonalization}
+A slow mode with $\tau\lambda_k\ll1$ contributes nearly one unit.
+A fast mode contributes little. Averaging the number of trees across
+walks estimates this weighted spectral sum using sparse graph operations.
+An individual eigenvalue or its eigenvector cannot be read off one sample.
+
+For discrete data and $L_*$, a real eigenvalue $\mu$ of $T$ contributes
+$[1+(\tau/\dt)(1-\mu)]^{-1}$. The associated auxiliary time
+$\dt/(1-\mu)$ approximates the usual implied time $-\dt/\log\mu$
+for a positive slow mode close to one. For the two pairs in
+Eq.~\eqref{eq:four}, these times are $500\,\dt$ and $499.5\,\dt$.
+The distinction matters for faster modes.
+
+\subsection{Why a plateau needs scrutiny}
+Suppose a million-state chain has $999{,}998$ fast modes, each with
+$\tau\lambda_k=10^4$. Together they contribute almost 100 to the mean
+root count. Even a strong separation from two slow modes would leave a
+large background. A plateau can also conceal changes in membership.
+We must examine which nodes stay together as well as how many trees remain.
+
+For a directed nonreversible process the forest sampler still applies.
+The real Bernoulli interpretation above requires a real nonnegative
+spectrum of $-L$. Complex modes need the more general treatment
+in~\cite{avena}. Disconnected closed classes also change the long-time
+limit. A missing observed link can mimic a permanent separation.
+
+\note{Scope}{The generating function accounts for the number of roots.
+The locations of the roots and the assignments to them require additional
+observables. Test all three against small graphs before drawing conclusions
+from the agreement of a single count.}
+
+\clearpage
+\studyPart{IV}{Experiments}{Exact experiments and counterexamples}
+\section{A local gain can block a better split}\label{sec:greedy}
+
+Consider the reversible, uniformly populated walk
+\begin{equation}
+ T=\frac{1}{100}
+ \begin{pmatrix}
+  53&30&12&5\\
+  30&27&31&12\\
+  12&31&27&30\\
+  5&12&30&53
+ \end{pmatrix}.
+ \label{eq:greedy}
+\end{equation}
+For two singletons Eq.~\eqref{eq:gain} reduces to
+$(p_{ij}-1/4)/2$. Only the three consecutive pairs have positive
+gains. The middle edge wins the first comparison by $0.005$.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\small]
+ \foreach \y/\titletext/\result in
+  {0/Greedy/$r_1=0.180$,-1.5/Optimum/$r_1=0.200$}{
+   \node[anchor=east,font=\sffamily\bfseries\small] at (-.8,\y) {\titletext};
+   \node[anchor=west] at (9,\y) {\result};
+   \draw[slate,dashed] (0,\y)--(8.1,\y);}
+ \draw[rust,line width=2pt] (2.7,0)--(5.4,0);
+ \draw[sea,line width=2pt] (0,-1.5)--(2.7,-1.5) (5.4,-1.5)--(8.1,-1.5);
+ \foreach \y in {0,-1.5}{
+   \foreach \i in {1,...,4}
+     \node[vertex] at ({2.7*(\i-1)},\y) {\i};
+   \foreach \x/\gain in {1.35/0.025,4.05/0.030,6.75/0.025}
+     \node[above,inner sep=3pt,text=slate] at (\x,\y) {$+\gain$};}
+\end{tikzpicture}
+\end{center}
+\figtext{fig:gain}{Each row starts from four singletons with $r_1=0.150$.
+Solid links show the chosen merges. The other three pairs have negative
+gains and are omitted from the drawing. All enter the calculation.}
+
+Once $\{2,3\}$ forms, absorbing state 1 would change the score by
+$0.025-0.065=-0.040$. The same holds for state 4. Merging 1 with 4
+would lose $0.100$. The search stops. Keeping both outer pairs instead
+adds $0.050$ to the singleton score. Appendix~\ref{sec:enumerate}
+checks all fifteen partitions. A greedy pass with positive gains can
+fail even with exact equilibrium probabilities.
+
+\subsection{Does minimizing predictive loss rescue this example?}
+Start from the same four singletons and compare all six possible merges.
+Equation~\eqref{eq:infogain} also favors the middle pair. Its loss is
+$0.05849$ bits per step, compared with $0.06275$ for either outer
+pair. Suppose we require two groups just for this search test.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular*}{.95\linewidth}{@{\extracolsep{\fill}}lr@{}}
+\toprule
+\shead{Partition or constraint} & \shead{Retained bits per step}\\
+\midrule
+Four original labels & $0.24416$\\
+Best two groups keeping 2 and 3 together & $0.09222$\\
+Best of all seven two-group partitions, $\{1,2\},\{3,4\}$ & $0.11871$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+The first merge prevents the best final split under either criterion.
+Appendix~\ref{sec:checkmerge} checks the information scores.
+Reconsidering previous assignments is a useful comparison for both
+searches. None of these scores alone specifies the physical state count.
+
+\clearpage
+\section{Do two trees recover the two pairs?}\label{sec:example}
+
+Set $u=\tau/\dt$ for the graph in Eq.~\eqref{eq:four}. The eigenvalues of
+$T$ are $1,0.998,0,0$. Equation~\eqref{eq:roots} for $L_*$ gives
+\begin{equation}
+ \Exp[R]=1+\frac{1}{1+0.002u}+\frac{2}{1+u}.
+ \label{eq:fourroots}
+\end{equation}
+Let $i\sim_F j$ mean that $i$ and $j$ belong to the same tree.
+We can enumerate all 125 rooted forests and separately measure how often
+the entire partition equals $\{A,B\}$, regardless of where the roots
+lie. Appendix~\ref{sec:replicate} gives the computation.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+$u$ & $\Exp[R]$ & $\Prob(1\sim_F 2)$ & $\Prob(1\sim_F 3)$ &
+$\Prob(\{A,B\})$\\
+\midrule
+1    & 3.00 & 49.95\% &  0.15\% & 24.90\%\\
+10   & 2.16 & 90.82\% &  1.87\% & 80.86\%\\
+\bfseries 30 & \bfseries 2.01 & \bfseries 96.68\% &
+  \bfseries 5.57\% & \bfseries 88.17\%\\
+100  & 1.85 & 98.93\% & 16.58\% & 81.53\%\\
+1000 & 1.34 & 99.87\% & 66.63\% & 33.20\%\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\refstepcounter{table}\label{tab:pairs}
+{\small\color{slate}\shead{Table \thetable.}\enspace Exact enumeration,
+rounded for display. The middle columns use a representative pair from
+the same region and a representative pair from different regions.\par}
+
+\begin{center}
+% x = log10(u). Factored forms avoid large intermediate powers in TeX.
+\begin{tikzpicture}[x=2.65cm,y=4.0cm,font=\sffamily\footnotesize,
+  declare function={
+   aa(\t)=1/(1+10^(-\t));
+   bb(\t)=500/(500+10^(\t));
+   both(\t)=aa(\t)^2*(1-bb(\t));
+   shared(\t)=aa(\t)*bb(\t);
+   closep(\t)=both(\t)+shared(\t)*(.999+.0019995*aa(\t));
+   farp(\t)=both(\t)+shared(\t)*(.001+.0019995*aa(\t));
+   exactp(\t)=.998001*aa(\t)^2*bb(\t);
+  }]
+ \foreach \y/\value in {0/0,.25/25,.5/50,.75/75,1/100}{
+   \draw[rulegray] (-1,\y)--(4,\y);
+   \node[left,text=slate] at (-1,\y) {\value\%};}
+ \foreach \x/\tick in {-1/0.1,0/1,1/10,2/100,3/1000,4/10000}{
+   \draw[slate] (\x,0)--++(0,-.025);
+   \node[below=3pt,text=slate] at (\x,0) {\tick};}
+ \draw[slate,densely dotted] (1.47712,0)--(1.47712,1);
+ \node[above,text=slate] at (1.47712,1) {$u=30$};
+ \draw[sea,line width=1.25pt] plot[domain=-1:4,samples=121] (\x,{closep(\x)});
+ \draw[rust,line width=1.25pt,dashed] plot[domain=-1:4,samples=121] (\x,{farp(\x)});
+ \draw[ink,line width=1.45pt] plot[domain=-1:4,samples=121] (\x,{exactp(\x)});
+ \foreach \x/\y in {0/.24900,1/.80862,1.47712/.88175,2/.81528,3/.33200}
+    \fill[ink] (\x,\y) circle[radius=2pt];
+ \node[below=16pt] at (1.5,0) {Mean stopping horizon $u=\tau/\dt$ \ (log scale)};
+ \draw[sea,line width=1.25pt] (-1,-.39)--(-.75,-.39);
+ \node[right] at (-.75,-.39) {Within pair};
+ \draw[rust,line width=1.25pt,dashed] (.57,-.39)--(.82,-.39);
+ \node[right] at (.82,-.39) {Across pairs};
+ \draw[ink,line width=1.45pt] (2.26,-.39)--(2.51,-.39);
+ \fill[ink] (2.385,-.39) circle[radius=2pt];
+ \node[right] at (2.51,-.39) {Exact partition};
+\end{tikzpicture}
+\end{center}
+\figtext{fig:scale}{A longer horizon increases the likelihood of linking
+the two members of a pair. Eventually it also joins different pairs.
+The probability of the correct partition peaks between the two regimes.}
+
+At $30\,\dt$ the probability of exactly two trees is $88.70\%$.
+Conditional on two trees, the probability of the two correct pairs is
+$0.998001/1.004=99.40\%$ at \emph{every} horizon by
+Eq.~\eqref{eq:conditional}. The product gives the $88.17\%$ in the table.
+At $1000\,\dt$ a within-pair link is almost certain but the full
+partition appears only a third of the time.
+
+The exact recovery probability is
+$0.998001u^2/[(1+u)^2(1+0.002u)]$. Its maximum occurs at
+$u=(1+\sqrt{4001})/2\simeq32.13$. This calculation uses the known
+answer. It measures the chance of success in a single draw. It cannot
+by itself establish a physical resolution or the performance of a
+consensus method.
+
+\clearpage
+\section{Refinement at fixed physical kinetics}\label{sec:refine}
+
+Repeat Section~\ref{sec:basin} with $m$ interchangeable labels per basin.
+Keep the probability $\epsilon=10^{-3}$ of switching basins and choose
+the new label uniformly inside the selected basin. This is a special
+two-community model of the type studied in~\cite{loop}. Here we vary $m$
+at fixed total switching probability. With $J_m$ the matrix whose entries
+are all $1/m$, the transition law is
+\[
+ T_m=\begin{pmatrix}1-\epsilon&\epsilon\\
+                     \epsilon&1-\epsilon\end{pmatrix}\otimes J_m .
+\]
+For every starting label the next basin follows the same two-state
+law. Projecting the trajectory to basin labels preserves all its joint
+probabilities. Internal mixing takes one step, mean escape $1000\,\dt$
+and population relaxation $499.5\,\dt$ for every $m$.
+
+\subsection{Counting fast modes and exact partitions}
+There are two block-constant modes with eigenvalues $1$ and $1-2\epsilon$.
+All $d=2m-2$ within-block contrasts have eigenvalue zero. For
+$u=\tau/\dt$, the forest normalizer with edge weights $u p_{ij}$ and
+root weight one is $D_m(u)=(1+u)^d(1+2\epsilon u)$. Thus
+\begin{equation}
+ \Exp[R]=1+\frac{1}{1+2\epsilon u}+\frac{d}{1+u}.
+ \label{eq:refcount}
+\end{equation}
+Exact recovery requires one rooted tree in each block and no crossing.
+By Cayley's formula~\cite{cayley}, each block has $m^{m-2}$ labeled
+spanning trees and $m$ choices of root,
+with every edge directed towards that root. Multiplying the two block
+weights and dividing by $D_m$ gives
+\begin{equation}
+ P_{\rm exact}(u)=\frac{1}{1+2\epsilon u}
+ \left[\frac{(1-\epsilon)u}{1+u}\right]^d .
+ \label{eq:exactm}
+\end{equation}
+For $m\ge2$, setting the logarithmic derivative to zero gives
+$u^2-(d-1)u-d/(2\epsilon)=0$. Write $u_*$ for the positive root.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}rrrr@{}}
+\toprule
+$m$ & $\Exp[R]$ at $u=30$ & $u_*$ & $P_{\rm exact}(u_*)$\\
+\midrule
+2    & 2.01  & 32.13   & 88.20\%\\
+5    & 2.20  & 66.84   & 77.70\%\\
+10   & 2.52  & 103.75  & 68.44\%\\
+100  & 8.33  & 428.20  & 27.84\%\\
+1000 & 66.40 & 2411.30 & 1.02\%\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\refstepcounter{table}\label{tab:refine}
+{\small\color{slate}\shead{Table \thetable.}\enspace Derived from
+Eqs.~\eqref{eq:refcount} and~\eqref{eq:exactm}. Only the labeling
+resolution changes. Appendix~\ref{sec:checkm} reproduces these values.\par}
+
+For $m=1000$ even the most favorable horizon exceeds mean escape.
+This rules out equating that optimum with a physical barrier time.
+Whether repeated forests identify the correct interiors is a separate test.
+
+\clearpage
+\section{What survives the same refinement?}\label{sec:contrast}
+
+The calculation above suggests comparing the distributions of destinations
+from two starting states. We can test this idea exactly on the same family.
+Define $D_\tau(i,j)=\tfrac12\sum_x|K_\tau(i,x)-K_\tau(j,x)|$, the total
+variation distance between root distributions. It differs from the chance
+that $i$ and $j$ share a tree.
+
+\subsection{An analytic comparison for two symmetric blocks}
+Let $B=I_2\otimes J_m$ average within blocks and $J=J_{2m}$ average over
+all labels. The projections onto the three mode spaces of $T_m$ give
+\[
+ K_\tau=J+b(B-J)+a(I-B),\qquad
+ a=\frac{1}{1+u},\qquad b=\frac{1}{1+2\epsilon u}.
+\]
+For two distinct labels in the same block, the rows differ only in the
+term $aI$. For labels in opposite blocks, the row difference has one
+sign on each block since $b\ge a$ for $0<\epsilon\le1/2$. Its total
+positive mass is $b$. Thus
+\begin{equation}
+ D_{\rm within}=a,\quad D_{\rm across}=b,\quad
+ D_{\rm across}-D_{\rm within}
+   =\frac{1}{1+2\epsilon u}-\frac{1}{1+u}.
+ \label{eq:tv}
+\end{equation}
+The difference is independent of $m$. For $0<\epsilon<1/2$ its maximum
+occurs at $u=(2\epsilon)^{-1/2}$, about $22.36$ in our example.
+
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\footnotesize]
+ \begin{scope}[x=2.14cm,y=1.35cm]
+   \node[font=\sffamily\small\bfseries] at (1.65,3.98) {Best single-forest horizon $u_*$};
+   \foreach \y/\v in {1/10,2/100,3/1000}{
+     \draw[rulegray] (.3,\y)--(3,\y);
+     \node[left] at (.3,\y) {\v};}
+   \foreach \x/\v in {.301/2,1/10,2/100,3/1000}
+     \node[below] at (\x,1) {\v};
+   \draw[slate,dashed] (.3,3)--(3,3);
+   \node[above right,slate] at (.3,3) {Mean escape};
+   % Logarithms of the five (m, u*) values in the refinement table.
+   \draw[rust,thick] plot[mark=*,mark size=1.8pt] coordinates {
+     (0.30103,1.50687) (0.69897,1.82505) (1.00000,2.01598) (2.00000,2.63165) (3.00000,3.38225)};
+   \node at (1.65,.44) {Labels per basin $m$};
+ \end{scope}
+ \begin{scope}[shift={(9.15,1.35)},x=1.16cm,y=3.40cm]
+   \node[font=\sffamily\small\bfseries] at (1.5,1.18) {Root distribution contrast};
+   \foreach \y in {0,0.5,1}{
+     \draw[rulegray] (-1,\y)--(4,\y);
+     \node[left] at (-1,\y) {\y};}
+   \foreach \x/\v in {-1/0.1,0/1,1/10,2/100,3/1000,4/10000}
+     \node[below] at (\x,0) {\v};
+   \draw[sea,very thick] plot[domain=-1:4,samples=121]
+      (\x,{500/(500+10^(\x))-1/(1+10^(\x))});
+   \fill[sea] (1.34949,.914386) circle[radius=2pt];
+   \draw[slate,dashed] (-1,0)--(4,0);
+   \node[above,slate] at (1.5,0) {Uniform control};
+   \node at (1.5,-.222) {Horizon $u=\tau/\dt$};
+ \end{scope}
+\end{tikzpicture}
+\end{center}
+\figtext{fig:contrast}{Left, the optimal single-draw horizon changes with
+label count (both axes logarithmic). Right, the five curves of
+Eq.~\eqref{eq:tv} coincide (horizontal axis logarithmic). The control
+sets $\epsilon=1/2$, making every step an independent uniform draw.}
+
+\note{A candidate diagnostic}{For the control, every pair has identical
+distance and the contrast vanishes. The result uses the special symmetry
+of this example. For an unknown graph one can compare distances along
+observed edges without assuming the two groups. Estimating such distances
+from samples in a large space can be costly and biased. The best contrast
+horizon measures distinguishability. Escape requires a separate estimate.}
+
+\clearpage
+\section{Two basins without prescribing their number}\label{sec:selection}
+
+Return to the $2m$ labels of Section~\ref{sec:refine}. Write $A,B$ for
+the physical blocks, $z_i=+1$ on $A$, $z_i=-1$ on $B$ and
+$\lambda=1-2\epsilon$. Consider \emph{every} hard partition $g$,
+including all singletons and a single group. The following results use
+the exact stationary law, with no sampling error.
+
+\subsection{The maximum of the fixed-lag score}
+At each step the expected sign is multiplied by $\lambda$. Given the
+new sign, every label in that block is equally likely. Hence, for
+$n\ge1$, $(T_m^n)_{ij}=(1+\lambda^n z_i z_j)/(2m)$. Summing the joint
+probabilities within groups and subtracting the independent baseline gives
+\begin{equation}
+ r_n(g)=\lambda^n\sum_{C\in\mathcal B}
+ \left(\frac{|C\cap A|-|C\cap B|}{2m}\right)^2 .
+ \label{eq:exactscore}
+\end{equation}
+For $0<\epsilon<1/2$, splitting any mixed group into its two pure parts
+strictly increases this sum. Joining any two pure groups of the same
+sign also increases it. Thus the unique maximizer up to renaming is
+$g_*=\{A,B\}$ with $r_n(g_*)=\lambda^n/2$, independent of $m$.
+
+\begin{center}
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+$2m$ & \shead{Partitions} & \shead{Best $r_1$} & \shead{Maximizers}
+ & \shead{Control ties}\\
+\midrule
+4 & 15 & 0.499 & 1 & 15\\
+6 & 203 & 0.499 & 1 & 203\\
+8 & 4140 & 0.499 & 1 & 4140\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\refstepcounter{table}\label{tab:allparts}
+{\small\color{slate}\shead{Table \thetable.}\enspace Exhaustive search
+at $\epsilon=0.001$ in Appendix~\ref{sec:enumerate}. At $\epsilon=1/2$
+all partitions tie at zero. The control provides no evidence for a split.\par}
+
+\subsection{How many predictive bits survive?}
+Every step redraws the within-block label independently. At positive
+lags the only shared information between endpoints is their block
+dependence. The sign flips over $n$ steps with probability
+$a_n=(1-\lambda^n)/2$. With $h_2(a)=-a\log_2 a-(1-a)\log_2(1-a)$,
+\begin{equation}
+ I(X_0;X_n)=I_n(g_*)=1-h_2(a_n),\qquad \mathcal L_n(g_*)=0 .
+ \label{eq:exactbits}
+\end{equation}
+The marginal entropy falls from $\log_2(2m)$ bits to one. Any refinement
+that still identifies the sign also retains all predictive information.
+Mixing signs destroys some information because they predict different
+future signs. Thus $g_*$ is the coarsest lossless partition for this
+prediction when $0<\epsilon<1/2$. At independence one label suffices.
+
+\subsection{What would an exact code save?}
+With one dictionary the rate is $1+\log_2 m$ bits per step. With two
+modules each has exit frequency $\epsilon/2$ and $m$ equally frequent
+node symbols. The map equation in Section~\ref{sec:compression} gives
+\[
+ L_{\rm map}(g_*)=\log_2 m+\epsilon+
+       (1+\epsilon)h_2\!\left(\frac{\epsilon}{1+\epsilon}\right).
+\]
+At $\epsilon=0.001$ this is $\log_2 m+0.0124$ bits per step. At
+independence it is $\log_2 m+1.8774$, worse than one dictionary.
+These are two candidate code lengths. Optimality in
+Eq.~\eqref{eq:exactscore} applies to a different objective.
+
+\clearpage
+\continued{sec:optimaltime}{Does a unique optimum identify a time scale?}
+
+In Eq.~\eqref{eq:exactscore} changing the lag changes the strength of
+the signal, while every partition keeps its rank. Even at
+$\epsilon=0.49$ two blocks still win, although the mean exit time is
+only $2.04\,\dt$. The separation from one-step mixing is then weak.
+Uniqueness of an optimum alone cannot establish metastability.
+
+\begin{center}
+\begin{tikzpicture}[x=3.25cm,y=4.25cm,font=\sffamily\footnotesize]
+ \foreach \y/\v in {0/0,.25/0.25,.5/0.5,.75/0.75,1/1}{
+   \draw[rulegray] (0,\y)--(4,\y);
+   \node[left,text=slate] at (0,\y) {\v};}
+ \foreach \x/\v in {0/1,1/10,2/100,3/1000,4/10000}{
+   \draw[slate] (\x,0)--++(0,-.025);
+   \node[below=3pt,text=slate] at (\x,0) {\v};}
+ \draw[slate,densely dotted] (3,0)--(3,1);
+ \node[above,text=slate] at (3,1) {Mean exit};
+ \draw[sea,line width=1.4pt] plot[domain=0:4,samples=101]
+    (\x,{0.5+0.5*exp(-(10^(\x))/499.499833)});
+ \draw[ink,line width=1.25pt] plot[domain=0:4,samples=101]
+    (\x,{exp(-(10^(\x))/999.499917)});
+ \draw[rust,dashed,line width=1.3pt] plot[domain=0:4,samples=101]
+    (\x,{0.5*exp(-(10^(\x))/499.499833)});
+ \foreach \y/\c in {.56753/sea,.36770/ink,.06753/rust}
+   \fill[\c] (3,\y) circle[radius=2pt];
+ \node[below=15pt] at (2,0) {Steps $n$ since the initial observation (log scale)};
+ \draw[sea,very thick] (0,-.38)--(.24,-.38);
+ \node[right] at (.24,-.38) {Same block};
+ \draw[ink,very thick] (1.27,-.38)--(1.51,-.38);
+ \node[right] at (1.51,-.38) {No exit};
+ \draw[rust,dashed,very thick] (2.49,-.38)--(2.73,-.38);
+ \node[right] at (2.73,-.38) {Excess $r_n(g_*)$};
+\end{tikzpicture}
+\end{center}
+\figtext{fig:persistence}{At $\epsilon=0.001$ the three marked values
+are $0.568$, $0.368$ and $0.068$. The first includes returns after
+escape. The second counts survival up to step $n$. The third subtracts
+the independent match probability $1/2$ from the first. All are invariant
+under this refinement.}
+
+\subsection{A subtlety when comparing forests and fixed lags}
+Apply Eq.~\eqref{eq:lagscore} with $K_\tau$ from Eq.~\eqref{eq:kernel}
+in place of the fixed-lag propagator. Linearity gives
+\[
+ r(K_\tau,g)=\alpha\left(1-\sum_C\pi_C^2\right)
+                +(1-\alpha)\,r(TK_\tau,g).
+\]
+The first term comes from stopping at step zero. Even independent
+draws give a positive score for any nontrivial partition at finite
+$\tau$. Conditioning on at least one step gives the kernel $TK_\tau$ by
+the memoryless property. For $g_*$ the conditional score is
+$\lambda/[2(1+2\epsilon u)]$, zero for the independent control. This
+comparison concerns root marginals. Conditioning a walk in this way
+does not preserve the original joint law of a forest.
+
+\note{A numerical cross-check}{At $n=30$ the pair retains $0.810$ bits
+of predictive information and $r_{30}=0.471$. At $n=1000$ the same
+partition still wins but only $0.013$ bits remain. The optimal partition
+can outlast a statistically detectable signal in finite data.}
+
+\clearpage
+\section{The same basin labels can hide slow motion}\label{sec:hidden}
+
+The refinement experiment redraws the internal label independently at
+every step. What happens when a proposed basin contains a second slow
+coordinate? Construct two independent binary coordinates. The first,
+$Y$, labels the proposed basins. The second, $Z$, distinguishes two
+microstates inside each. At stationarity all four labels are equally likely.
+\begin{equation}
+ X_k=(Y_k,Z_k),\qquad
+ B(a)=\begin{pmatrix}1-a&a\\a&1-a\end{pmatrix},\qquad
+ T=B(\epsilon)\otimes B(\eta),\quad \epsilon=0.001 .
+ \label{eq:product}
+\end{equation}
+Use $g(Y,Z)=Y$ in both experiments. Set $\eta=1/2$ for the fast
+interior and $\eta=0.001$ for the slow one. The full distribution of
+the sequence of $Y$ labels is identical in both. This includes every
+residence-time distribution and every statistic of the proposed labels.
+
+\subsection{Measure the information discarded by the projection}
+Let $a_n(x)=[1-(1-2x)^n]/2$. The predictive information of the full
+state is the sum of the two independent contributions. Therefore
+\[
+ I_n(g)=1-h_2(a_n(\epsilon)),\qquad
+ \mathcal L_n(g)=1-h_2(a_n(\eta)).
+\]
+Start once in each internal label of the same basin. Conditioning on
+survival in that basin constrains only $Y$. The total variation distance
+between the two surviving distributions is $d_A(n)=|1-2\eta|^n$.
+Both starts give exit probability $e_A(n)=1-(1-\epsilon)^n$.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+\shead{At $n=30$} & \shead{Fast interior} & \shead{Slow interior}\\
+\midrule
+Same basin at observation, $q_A$ & 0.971 & 0.971\\
+Excess persistence, $r_n$ & 0.471 & 0.471\\
+Information in $Y$, bits per pair & 0.810 & 0.810\\
+Exit probability, $e_A$ & 0.030 & 0.030\\
+\midrule
+Residual internal memory, $d_A$ & 0.000 & \textbf{0.942}\\
+Information lost, bits per pair & 0.000 & \textbf{0.810}\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\refstepcounter{table}\label{tab:hidden}
+{\small\color{slate}\shead{Table \thetable.}\enspace
+Appendix~\ref{sec:checkhidden} propagates the four microstates and
+checks the formulas independently. Scores refer to the same proposed
+partition in both experiments. No optimization is involved.\par}
+
+\note{A limit on inference}{The projected process is exactly Markovian
+in both experiments. Even perfect prediction of the next basin can
+discard a slow process. Testing the two descriptions requires retaining
+the original microstates or observables that distinguish their interiors.}
+
+\clearpage
+\studyPart{V}{Research program}{A research program for Metabasis}
+\section{When should we call a group a basin?}\label{sec:synthesis}
+
+\note{Working hypothesis}{At a stated physical resolution, seek the
+simplest description that retains the predictive information of the
+slow motion. Accept a proposed basin only when its interior loses memory
+of the starting point well before it typically empties. Report competing
+descriptions whenever the measurements cannot distinguish them.}
+
+\subsection{Three questions for the same partition}
+\shead{Does its identity persist?} Evaluate $r_n$ and the separate
+$q_A(n)$ over a range of lags around $\tobs$. Compare with a control
+formed by independently shuffling frames within comparable stationary
+runs. Repeat the full search on this control to measure how much
+apparent structure optimization alone can extract. Inspect small groups
+that make little contribution to a population average.
+
+\shead{Can we forget the internal labels?} Compare prediction at the
+same lags. Apply Lemma~2.1 of Dhillon et al.~\cite{itcc} with the same
+map at both endpoints. A decoder predicts the next group, then draws a
+label from its conditional stationary law. For $A=g(i)$ and $B=g(j)$,
+\begin{equation}
+ Q_g^{(n)}(j\mid i)=\bar P^{(n)}_{AB}\,\frac{\pi_j}{\pi_B},
+ \qquad
+ \Exp\!\left[\log_2\frac{P^{(n)}_{X_0 X_n}}
+                           {Q_g^{(n)}(X_n\mid X_0)}\right]
+ =\mathcal L_n(g).
+ \label{eq:decoder}
+\end{equation}
+To see this, divide both distributions by $\pi_j$. The expected log
+ratio of the first to the baseline is $I(X_0;X_n)$ and that of the
+second is $I_n(g)$. This gives the information loss a prediction cost
+in bits per observed pair.
+
+Fit on training segments. For two candidates compare their log scores
+on the \emph{same} held-out pairs. With a shared reference $\pi_j$ the
+fine-label factor cancels, leaving only estimates of
+$\log_2(\bar P^{(n)}_{AB}/\pi_B)$ for each candidate. Report support,
+unseen labels, smoothing and sensitivity to these choices. A difference
+of fitted scores estimates relative predictive performance. Absolute
+loss needs a credible fine-scale reference.
+
+\shead{Does it mix before it escapes?} Test competing interior starts
+as in Table~\ref{tab:hidden}. Evaluate boundary commitment separately
+(Section~\ref{sec:hierarchy}). Include the starting law when reporting
+any of the three times in Section~\ref{sec:clocks}.
+
+\subsection{Decision at a given resolution}
+Compare kinetically supported candidates at a prespecified lag. Use
+paired validation data to bound the predictive deficit relative to
+the best supported candidate. Among those with upper bounds within
+the declared budget $\delta_I$, prefer the fewest groups. Recheck
+this choice on independent test runs. An inconclusive bound leaves
+the comparison unresolved. A single supported candidate still needs
+a check against finer descriptions, as Table~\ref{tab:hidden} illustrates.
+Keep ties and the possibility of no resolved split.
+
+\clearpage
+\section{Which choices determine resolution?}\label{sec:parameters}
+
+The intended scientific request can be as simple as identifying
+metastable states distinguishable over $10\,\mathrm{ns}$. A useful
+procedure makes every other choice visible and explains how a change
+could affect the answer. The following separates experimental inputs,
+scientific judgments and numerical controls.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}
+ >{\raggedright\arraybackslash}p{.233\linewidth}
+ >{\raggedright\arraybackslash}p{.257\linewidth}
+ >{\raggedright\arraybackslash}p{.44\linewidth}@{}}
+\toprule
+\shead{Choice} & \shead{Who sets it} & \shead{What to check}\\
+\midrule
+Observation time $\tobs$ & Scientific question &
+Test a requested time or report supported intervals. A barrier conversion
+needs a prefactor and temperature.\\[6pt]
+Frame spacing $\dt$ and state map & Data acquisition and discretization &
+Compare compatible lags and refinements. Record unresolved excursions and
+missing coordinates.\\[6pt]
+Mixing and exit limits $\delta_{\rm mix},\delta_{\rm exit}$ &
+Declared physical accuracy &
+Vary the tolerated residual memory and escape probability separately.
+State the tested start ensembles.\\[6pt]
+Predictive loss budget $\delta_I$ &
+Declared accuracy in bits per pair &
+Compare nested candidates on validation runs. Report the range of budgets
+supporting each count.\\[6pt]
+Sampling uncertainty &
+Estimate from independent data &
+Specify confidence level and block length. Repeat selection in resamples.
+Distinguish insufficient observations from evidence of rapid exchange.\\[6pt]
+Forest horizon $\tau$, association cut, MPP cut, MCL inflation &
+Candidate search &
+Scan ranges, ties and merge orders. Check whether other searches recover
+the same interiors and physical times.\\[6pt]
+Walk count and numerical precision &
+Convergence tests &
+Increase samples and tighten survival bounds until changes are small
+relative to the declared accuracy. Report cost and unresolved results.\\
+\bottomrule
+\end{tabular*}
+\endgroup
+
+\subsection{A worked request at ten nanoseconds}
+Assign $\dt=0.1\,\mathrm{ns}$ to Eq.~\eqref{eq:product}. Then
+$n=100$. Both experiments give $e_A=0.0952$. Their memory distances
+are $0$ and $0.8186$. For illustration, take $\delta_{\rm exit}=0.10$
+and $\delta_{\rm mix}=0.05$. Only the fast interior passes both checks.
+Tightening $\delta_{\rm exit}$ to $0.05$ rejects both at this time.
+The values illustrate sensitivity and set no defaults for Metabasis.
+
+If the requested time falls between available frames, report the
+bracketing lags and their results. Any interpolation needs an explicit
+dynamical model. When the evidence admits several groupings, return
+their range of validity and disputed boundaries.
+
+\clearpage
+\section{Can the data select resolution intervals?}\label{sec:scales}
+
+We now ask where to look when a resolution has yet to be chosen. Scores
+at a fixed lag can decay monotonically, as in Eq.~\eqref{eq:exactscore}.
+The forest ensemble offers another statistic to examine alongside them.
+For any statistic $A(F)$ with no explicit
+dependence on $u$, differentiate the normalized weight $u^{-R(F)}$
+from Section~\ref{sec:global}. Using $\log u$ keeps the horizontal axis
+dimensionless,
+\begin{equation}
+ \frac{d\Exp_\tau[A]}{d\log u}=-\operatorname{Cov}_\tau(A,R),
+ \qquad
+ \boxed{-\frac{d\Exp_\tau[R]}{d\log u}=\Var_\tau(R)} .
+ \label{eq:slope}
+\end{equation}
+The proof uses only the finite forest law with a common stopping rate,
+so it also applies to directed chains. A nearly constant mean count
+and a small variance express the same condition. Counting them as two
+independent signs of metastability would overstate the evidence.
+
+\subsection{Why a maximum can appear without a basin}
+For any attainable partition $\mathcal B$ of size $k$, differentiation
+gives
+\[
+ \frac{d\log\Prob_\tau(\Pi=\mathcal B)}{d\log u}=\Exp_\tau[R]-k .
+\]
+All partitions of that size peak at the same interior horizon, when one
+exists. For the four-state control with $\epsilon=1/2$, all rows of
+$T$ are identical. Yet $\Exp[R]=1+3/(1+u)$ equals two at $u=2$.
+The prescribed two-pair partition peaks there with probability $1/27$.
+A peak alone can arise from tuning the number of trees.
+
+\subsection{A proposed search and acceptance procedure}
+\begin{enumerate}
+ \setlength{\itemsep}{.28em}\setlength{\parskip}{0pt}
+ \item \shead{Scan.} Vary the physical lag $t_n$ for MPP, stability,
+ predictive information and propagated SSD. Separately sample forests
+ on a logarithmic grid in $u$. Locate intervals of stable memberships
+ and check whether valleys in the count variance coincide with them.
+ \item \shead{Challenge.} Track membership across adjacent horizons
+ and data resamples. Remove the proposed boundaries in turn and retest
+ the combined regions. Report sensitivity to the scan limits and all
+ statistical tolerances.
+ \item \shead{Calibrate.} Compare prediction, mixing and escape on
+ validation data as in Section~\ref{sec:synthesis}. Report time intervals
+ where a common set of regions satisfies the accuracy targets. Repeat on
+ independent test segments with the choices fixed.
+\end{enumerate}
+
+\note{What could become automatic}{The scan can suggest where to look
+without specifying a state count. Deciding how much residual memory
+or escape is acceptable requires a stated accuracy target. A flat or
+ambiguous scan is a valid result. The stopping clock is a search parameter,
+and a physical time interval must be justified independently.}
+
+\clearpage
+\section{How to propose and test cores}\label{sec:proposal}
+
+The following comparison is a research plan. Some methods propose
+interiors, others assign every state, and a score alone supplies no
+search algorithm. Save each original output before deriving a common
+partition for testing. The last column lists choices to vary on training
+and validation data.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l
+ >{\raggedright\arraybackslash}p{.354\linewidth}
+ >{\raggedright\arraybackslash}p{.338\linewidth}@{}}
+\toprule
+\shead{Method} & \shead{What it provides} & \shead{Sensitivity to test}\\
+\midrule
+SSD & A downhill path and its endpoint &
+Lag, ties and search limit $2D$\\[5pt]
+MPP & A hierarchy of state mergers &
+Lag, diagonal threshold and population cutoff\\[5pt]
+MCL & Groups isolated by expansion and inflation &
+Inflation, pruning and treatment of self-loops\\[5pt]
+Infomap & Modules and a coding rate for node itineraries &
+Walk law, waiting steps and code depth\\[5pt]
+Markov Stability & Excess persistence of a partition &
+Lag, intervening minima and search order\\[5pt]
+Predictive aggregation & Bits retained by the group labels &
+Lag, label count and sampling bias\\[5pt]
+Rooted forests & A distribution over trees, roots and memberships &
+Stopping horizon, refinement and sampling error\\
+\bottomrule
+\end{tabular*}
+\endgroup
+
+\subsection{An experiment that separates the search from the score}
+First collect partitions from all the methods, including intermediate
+cuts and the single-group baseline. Score every partition at the
+same lags using Eqs.~\eqref{eq:lagscore} and~\eqref{eq:decoder}. On
+small graphs include the exhaustive optimum. If a search misses a
+better partition under its own criterion, improve the search. If the
+optimum fails the kinetic tests, examine the criterion itself.
+
+For methods that propose only cores, keep the committors and report how
+much population has an ambiguous assignment. A common hard assignment
+can use the largest first-hit probability with an explicit tie rule.
+Repeat the comparison with alternative assignments at disputed states.
+Unreached or censored targets need separate reporting.
+
+\note{What to keep with the network}{Retain ordered segments, gaps,
+sampling interval, initial conditions and the map from original labels
+to each tested partition. A count graph suffices for model predictions.
+Independent tests of memory, recrossings and survival need ordered data
+or separately collected path statistics.}
+
+\clearpage
+\continued{sec:forestcores}{From forest samples to candidate cores}
+
+The forest branch illustrates how to turn one of the outputs above into
+testable interiors. Use the same validation for the other candidates.
+
+\subsection{1. Preserve the clock and check the dynamics}
+Keep the raw directed counts, including self-transitions. Establish a
+transition law on a supported set of states. Inspect disconnected classes,
+exposure and sampling bias. Retain the lag $\dt$ separately from the
+forest horizon $\tau$. When trajectories are available, compare
+observed transition probabilities at longer lags with propagated
+predictions and examine dependence on the previous state. A one-step
+graph alone cannot reveal all the memory lost in projection.
+
+\subsection{2. Estimate co-membership along observed edges}
+At each horizon draw $M$ independent forests. Store a tree identifier
+$r_m(i)$ for the current sample, then update one counter per observed
+neighbor pair. The estimator
+\[
+ \widehat a_{ij}(\tau)=
+ \frac1M\sum_{m=1}^M \one\{r_m(i)=r_m(j)\}
+\]
+measures a symmetric event even on a directed graph. The walks retain
+the two directions separately. Compare $\widehat a_{ij}$ with the
+distances in Eq.~\eqref{eq:tv} on the refinement benchmark. Use the
+sample variance of $R$ to estimate the negative slope of the mean count
+against $\log u$, as in Eq.~\eqref{eq:slope}.
+
+\subsection{3. Find candidate cores and expose the choices}
+One testable construction is to add edges in descending order of
+$\widehat a_{ij}$, merging connected components with a union--find
+structure. Follow components across the full range of association values.
+Propose interiors that survive across both association values and nearby
+horizons. Check whether a single bridge joins otherwise distinct groups.
+Compare against the return-probability criterion of~\cite{guarnera}
+and a minimum-action forest from Eq.~\eqref{eq:forestaction}.
+A rule for selecting persistent interiors is still required. Report its
+tolerances and test how the inferred cores change when they vary.
+
+\subsection{4. Assign the surrounding states and test the cores}
+Estimate multistate committors to the candidate cores. Report the most
+probable destination and the strength of its alternatives. For an
+observed trajectory, also compare predictions with the next core
+actually visited. Preserve weak assignments as a transition region.
+Compare escape from each candidate basin with commitment to a different
+core on held-out segments. Report how often a first exit is followed
+by a return to the same core.
+
+\note{Paths for interpretation}{After fixing a target, compare a
+maximum-probability path with an ensemble conditioned on reaching that
+target. Include the first-hit probabilities of competing cores. A
+loop-erased path in a sampled forest omits excursions and waiting times.
+Its edge count does not estimate a transition duration.}
+
+\clearpage
+\section{From candidate basins to a hierarchy}\label{sec:hierarchy}
+
+\subsection{Test multiple starts in the interior}
+Fix a candidate region $A$ and declare a family $\mathcal U_A$ of starts
+in its interior before validation. Cover distinct recurrent subregions,
+including small ones, and sample the interior population. Keep the exit
+boundary of $A$ fixed across starts. For $H=H_{A^c}$ measure
+\begin{align}
+ d_A(n)&=\max_{\mu,\nu\in\mathcal U_A}
+ \left\|\mathcal L_\mu(X_n\mid H>n)
+       -\mathcal L_\nu(X_n\mid H>n)\right\|_{\TV},\\
+ e_A(n)&=\max_{\mu\in\mathcal U_A} \Prob_\mu(H\le n).
+ \label{eq:exitcheck}
+\end{align}
+The first measures residual dependence on the tested starts among
+survivors. The second prevents rapid loss of most trajectories from
+masquerading as internal equilibration. Report the starting ensembles
+and the number of survivors. In high dimensions, test a specified set
+of observables when the full distributions cannot be estimated. Agreement
+on those observables is a weaker claim.
+
+For declared accuracy targets $\delta_{\rm mix},\delta_{\rm exit}$,
+retain intervals in $n\dt$ where upper uncertainty bounds on both
+quantities lie below their targets. A time $\tobs$ in the common interval
+of all proposed basins supports that description. With insufficient
+survivors or unresolved rare events, leave the interval undetermined.
+Report how the conclusion changes under variations of both tolerances.
+The claim extends only to the tested starts. If only a single interior
+population was sampled, a mixing comparison remains unsupported.
+
+\subsection{How much does an unobserved exit tell us?}
+For one fixed starting ensemble and one prespecified time, suppose
+$M$ independent trials all reach the time without exiting. If the true
+exit probability is $p$, this event has probability $(1-p)^M$.
+An exact one-sided upper limit at confidence $1-\alpha$ is therefore
+$1-\alpha^{1/M}$. At $95\%$ confidence it takes at least 59 such
+trials to put the upper limit below $0.05$. Overlapping windows from
+a single trajectory cannot be counted as independent trials. Censored
+windows require a survival analysis or a design with complete follow-up.
+For many starts, lags or selected candidates, account for the simultaneous
+comparisons before interpreting a window of acceptance.
+
+\subsection{Test arrivals and transition paths separately}
+From each entry class measure the chance of reaching the proposed core
+before its competitors, the time to commitment and the chance of fast
+return. Compare with the committor estimates. Report how much population
+and crossing flux the interior tests omit. If a neglected set retains
+memory or behaves as another trap, revise the candidate. If only the
+boundary assignment is ambiguous, keep the cores and expose that
+ambiguity as in Section~\ref{sec:boundary}.
+
+\clearpage
+\continued{sec:implications}{What does mixing before escape imply?}
+
+The proposed tests impose two quantitative checks on the same data.
+The first compares destination distributions. The second connects
+survival to the global score without assuming Markovian dynamics.
+
+\subsection{Prediction from two interior starts}
+Take two tested initial laws $\mu,\nu\in\mathcal U_A$. Denote the full
+endpoint distribution from $\mu$ by $p_\mu$ and the conditional one
+among survivors by $p_\mu^s$. Let $d=d_A(n)$ and $e=e_A(n)<1$.
+At least a fraction $1-e$ survives from either start. Thus $p_\mu$
+contains the nonnegative submeasure $(1-e)p_\mu^s$, and likewise
+for $\nu$. The two submeasures share at least $(1-e)(1-d)$ total
+mass by the overlap formula for total variation. Hence
+\begin{equation}
+ \boxed{\|p_\mu-p_\nu\|_{\TV}\le e+(1-e)d .}
+ \label{eq:predictbound}
+\end{equation}
+This bounds differences in the probability of any specified destination
+event. It requires control of the surviving distributions themselves.
+Agreement of a few selected averages cannot justify a bound in total
+variation. A small difference in endpoint laws alone can also result
+from frequent exits followed by returns.
+
+\subsection{Allow for the fraction of each basin actually tested}
+For each group let $c_A$ be the fraction of its stationary mass in the
+tested interior. Include the conditional stationary start on that
+interior in $\mathcal U_A$, using the same history distribution as in
+the stationary process. Take $c_A=0$ where this coverage is unknown.
+Every interior survivor contributes to a match at lag $n$. Thus
+$q_A(n)\ge c_A[1-e_A(n)]$ for covered groups and
+\begin{equation}
+ r_n(g)\ \ge\ \sum_{A:\,c_A>0}\pi_A c_A[1-e_A(n)]-\sum_A\pi_A^2 .
+ \label{eq:coverage}
+\end{equation}
+With full coverage of the two equal groups in Table~\ref{tab:hidden},
+this gives $r_{30}\ge0.47043\ldots$ in both experiments. The actual
+value $0.47085\ldots$ includes returns. Their different internal
+memories show why a large $r_n$ cannot certify rapid mixing.
+
+\subsection{Compare memberships before merging}
+Match consecutive descriptions $a$ and $b$ by the population carried
+from each group to the next. For hard partitions, a suitable overlap is
+\[
+ O_{cd}=\sum_{i\in A_c^{(a)}\cap A_d^{(b)}}\pi_i .
+\]
+One dominant destination per row supports nesting. Several rows pointing
+to the same column suggest a merger. Split rows can indicate a moving
+boundary or incompatible partitions. Inspect the committors there and
+retain the overlap graph when a tree would obscure the reassignment.
+
+Equation~\eqref{eq:aggregate} preserves flux at its lag~\cite{prada}.
+Generally $\bar P^{(n)}\ne(\bar P^{(1)})^n$. Equality follows for a
+Markov chain if every member of a group has the same probabilities
+of entering the destination groups. Even then, hidden slow motion
+can persist as in Section~\ref{sec:hidden}.
+
+\note{Two outputs}{Keep the temporal hierarchy with its supported
+intervals, and the energetic hierarchy with its barrier definition,
+reference measure and temperature. Compare the order of mergers.
+A difference can point to recrossings, different prefactors or a hidden
+slow coordinate.}
+
+\clearpage
+\section{What would falsify the proposal?}\label{sec:tests}
+
+\subsection{Experiments in order of increasing ambiguity}
+Test the method first on exact transition laws and then on finite samples
+from the same laws. Keep the reference labels hidden during selection.
+Each experiment addresses a distinct way the procedure could fail.
+
+\begingroup
+\renewcommand{\arraystretch}{1.17}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}p{.31\linewidth}p{.64\linewidth}@{}}
+\toprule
+\shead{System} & \shead{Failure to look for}\\
+\midrule
+Four states, two flat pairs &
+Sampled tree counts and pair probabilities disagree with the exact
+values in Table~\ref{tab:pairs} beyond sampling uncertainty.\\[3pt]
+Four states, competing merges &
+Greedy fusion is reported as exact for either score in
+Section~\ref{sec:greedy}.\\[3pt]
+Four-frame memory &
+A one-step law passes both tests in Section~\ref{sec:memory} and is
+then trusted to predict survival without a path check.\\[3pt]
+Heterogeneous escape &
+Entry, random-frame and quasi-stationary starts are confused, or the
+bounds exclude the exact value in Eq.~\eqref{eq:threeclocks}.\\[3pt]
+Symmetric bridge &
+A tied state masks core stability or is assigned with high confidence
+despite equal probabilities.\\[3pt]
+Uniform control and single harmonic well &
+The procedure accepts groups with overlapping relaxation and escape
+times or interprets a zero-step match as memory.\\[3pt]
+Two wells with parallel routes &
+Splitting a path into multiple channels changes the preferred core
+even though the aggregate first-hit probabilities are preserved.\\[3pt]
+Six-basin funnel of 2009 &
+The method misses the six local regions or their two larger families
+at resolutions supported by independent kinetics.\\[3pt]
+Refinement and rare states &
+The inferred kinetics change under a neutral subdivision, or population
+weighting hides a rare, independently supported trap.\\[3pt]
+Driven cycle or hidden coordinate &
+Predictable rotation is mistaken for trapping, or the two interiors
+in Table~\ref{tab:hidden} receive the same kinetic verdict.\\
+\bottomrule
+\end{tabular*}
+\endgroup
+
+\subsection{Compare methods on the same observables}
+Add return-based cores, cut hierarchies and a spectral Markov state
+model to Section~\ref{sec:proposal}. Use sparse eigensolvers as a check
+on tractable graphs. Compare held-out prediction, first-hit calibration,
+survival curves and sensitivity to lag and discretization. Repeat the
+alanine dipeptide analysis~\cite{prada,gfeller} through a consumer that
+supplies discrete trajectories. The engine needs no molecular coordinates.
+
+\subsection{Test the cost of working at scale}
+One forest, walk bookkeeping and edge counters require $O(N+E)$ space
+for $N$ nodes and $E$ directed edges. Each sample adds an $O(E)$ scan
+to the walk work. A fixed partition with $K$ groups needs $O(K)$ counters
+for persistence or up to $O(K^2)$ group pairs for information, plus the
+assignment and lag buffer. Count distinct lagged edges, MCL expansion,
+walk steps, survival passes, merge candidates, runtime and peak memory.
+Batch $O(NK)$ committor queries. Check sparse estimates on small graphs.
+
+\note{Decision before implementation}{Distinguish uncertainty from the
+finite trajectory, assessed by resampling independent runs or suitable
+blocks, from Monte Carlo error at a fixed graph. If no credible separation
+survives these tests, report the unresolved scale. The central experimental
+question is whether the data can select cores without a new arbitrary
+cutoff replacing the original $2D$ rule.}
+
+\clearpage
+\section{Open mathematical and computational problems}\label{sec:questions}
+
+\subsection{What would make the method transferable?}
+\shead{Invariance.} Which operations commute with splitting a state
+into statistically interchangeable labels? Equations~\eqref{eq:tv},
+\eqref{eq:exactscore} and~\eqref{eq:exactbits} give three positive
+examples in one symmetric family. Test unequal splits, nonuniform stationary
+populations, and slow internal diffusion. Require consistency only for
+refinements that preserve the observable kinetics. A subdivision that
+exposes previously hidden dynamics may legitimately change the answer.
+
+\shead{Identifiability.} Can the data select core interiors without
+prescribing their number, the association cutoff or a preferred root?
+A low count variance can coexist with many possible memberships. Compare
+the conditional partition law at fixed $R$ with the stability of measured
+return and exit statistics. Record ties and the weight of unassigned
+transition regions.
+
+\shead{Time calibration.} Can a statistic from the graph bound internal
+relaxation and escape separately, with finite-sample error estimates?
+A sufficient result would turn a proposed interval into a testable
+prediction about unseen trajectories. The location of a maximum in
+$\tau$ is inadequate for this purpose.
+
+\subsection{What would make the method practical?}
+\shead{Sampling.} Endpoint comparisons involve distributions with many
+possible destinations. Empirical total variation can be large simply
+because two short samples visit different labels. Measure this bias on
+the uniform control. Test estimators on predeclared subsets and report
+how much discrimination is lost with each approximation.
+
+\shead{Prediction.} How many independent transitions support a given
+loss tolerance in bits? Maximizing empirical mutual information over
+many partitions rewards chance associations. Compare held-out decoder
+scores with known losses on the refined blocks. Check sensitivity to
+unseen transitions, unequal segment lengths and biased starting states.
+
+\shead{Direction and memory.} Compare last-core and next-core assignments
+on driven graphs. A static directed graph can represent steady currents.
+When the transition law itself changes with time, or when past states
+improve first-hit predictions, the one-step stationary model needs
+additional information. Preserve the trajectories for those tests.
+
+\shead{Computational cost.} When does it pay to count lagged pairs
+directly, sample endpoints or propagate sparse distributions? Compare
+MPP, local stability moves and sampled forests under the same memory
+budget. Count all scans and resamples required for a validated result.
+
+\note{First decision for Metabasis}{Start with the same two basins at
+different label resolutions and the uniform control. Keep the switching
+law hidden from candidate selection. Test MPP, stability, predictive
+aggregation and repeated forests against the exact results. Keep classic
+SSD as a reference. Before the blind funnel comparison, check neutral
+refinement, the independent control, the ambiguous bridge and the
+slow interior that the projected labels conceal.}
+
+\clearpage
+\renewcommand{\partmark}{Reproducible calculations}
+\pdfbookmark[0]{Reproducible calculations}{appendices}
+\appendix
+\section{Reproducing the four-state calculation}\label{sec:replicate}
+
+Each vertex chooses itself as a root marker or points to one other
+vertex. Of $4^4=256$ maps, 125 have no nontrivial cycles. For a valid map
+three pointer steps suffice to reach a root from any vertex.
+Multiplying the weight of every forest by the same factor in
+Eq.~\eqref{eq:law} allows us to use root weight $1$ and edge weight
+$u\,p_{ij}$, where $u=\tau/\dt$. Summing gives
+\[
+ D(u)=(1+u)^2(1+0.002u).
+\]
+The partition $\{A,B\}$ has four possible orientations, each using two
+edges of probability $0.4995$. Its numerator is
+$4(0.4995u)^2=0.998001u^2$. The other two curves in
+Figure~\ref{fig:scale} follow by summing over all choices of the remaining
+vertices,
+\begin{align*}
+ D(u)\,\Prob(1\sim_F 2)&=0.999u+1.0009995u^2+0.002u^3,\\
+ D(u)\,\Prob(1\sim_F 3)&=0.001u+0.0029995u^2+0.002u^3 .
+\end{align*}
+
+\subsection{Independent check with the Python standard library}
+The code uses zero-based indices and integer weights scaled by
+$2000^4$. It prints the horizon, mean root count and three percentages in
+the column order of Table~\ref{tab:pairs}. All arithmetic is exact up
+to the final display. The PDF builds independently of this listing.
+
+\begingroup
+\small
+\begin{verbatim}
+from itertools import product
+from math import prod
+
+V = range(4)
+for u in (1, 10, 30, 100, 1000):
+    count = total = roots = within = across = exact = 0
+    for p in product(V, repeat=4):
+        r = [p[p[p[i]]] for i in V]
+        if any(p[j] != j for j in r):
+            continue
+        count += 1
+        w = prod(2000 if i == j else
+                 u * (999 if i // 2 == j // 2 else 1)
+                 for i, j in enumerate(p))
+        total += w
+        roots += w * len(set(r))
+        within += w * (r[0] == r[1])
+        across += w * (r[0] == r[2])
+        exact += w * (r[0] == r[1] and r[2] == r[3] and r[0] != r[2])
+    assert count == 125
+    assert total * 500 == 2000**4 * (1 + u)**2 * (500 + u)
+    print(u, round(roots / total, 2),
+          *(round(100 * v / total, 2) for v in (within, across, exact)))
+\end{verbatim}
+\endgroup
+
+A root marker is only an encoding. Observed self-transitions have already
+entered the row normalization. Adding them as forest edges would count
+waiting twice.
+
+\clearpage
+\section{Refinement and a control with no basins}\label{sec:checkm}
+
+This second calculation uses the Python standard library. It evaluates
+the block formulas without allocating a matrix. Check the $m=2$ row
+against Appendix~\ref{sec:replicate} and the limit $\epsilon=1/2$
+against independent draws. The first three numerical columns after $m$
+give the mean count at $u=30$, the optimum $u_*$ and the percentage
+recovered at that optimum.
+
+\begingroup
+\small
+\begin{verbatim}
+from math import exp, isclose, log1p, sqrt
+
+def roots(m, e, u):
+    return 1 + 1 / (1 + 2*e*u) + (2*m - 2) / (1 + u)
+
+def optimum(m, e):
+    d = 2*m - 2
+    return (d - 1 + sqrt((d - 1)**2 + 2*d/e)) / 2
+
+def recover(m, e, u):
+    log_edge = log1p(-e) - log1p(1/u)
+    return exp((2*m - 2)*log_edge - log1p(2*e*u))
+
+def contrast(e, u):
+    return 1 / (1 + 2*e*u) - 1 / (1 + u)
+
+e = 0.001
+for m in (2, 5, 10, 100, 1000):
+    u = optimum(m, e)
+    assert isclose(roots(m, e, u), 2)
+    print(m, round(roots(m, e, 30), 2), round(u, 2),
+          round(100 * recover(m, e, u), 2))
+
+assert isclose(recover(2, e, 30), 0.8817474918029566)
+assert isclose(optimum(2, 0.5), 2)
+assert isclose(recover(2, 0.5, 2), 1/27)
+assert all(contrast(0.5, u) == 0 for u in (1, 30, 1000))
+\end{verbatim}
+\endgroup
+
+\subsection{A second route to verification}
+For a small $m$, construct $T_m$ explicitly. Solve
+$[I+u(I-T_m)]K=I$ and compare the trace and row distances with
+Eqs.~\eqref{eq:refcount} and~\eqref{eq:tv}. Solve the killed hitting-time
+equations $(I-T_{AA})t=\dt\,\mathbf 1$ to check that the time to reach
+the other block is $1000\,\dt$ from every label. These small numerical
+checks use matrices for independent verification.
+
+The control is especially useful for a future inference experiment.
+The procedure should decline a two-basin interpretation even when its
+mean tree count is tuned to exactly two. A test using only the target
+count would pass both the signal and the control.
+
+\clearpage
+\section{Checking every partition}\label{sec:enumerate}
+
+The first vertex receives label zero. Each successive vertex may reuse
+any existing label or introduce exactly one new label. This visits every
+unlabeled partition once. For an $N$-state chain with uniform populations
+and integer transition weights $w_{ij}$ of common row sum $s$, the code
+sums $w_{ij}-s/N$ inside the groups. Dividing by $Ns$ gives $r_1$.
+These cases have integer $s/N$, so the comparisons are exact.
+
+\begingroup
+\small
+\begin{verbatim}
+def partitions(n, g=(0,)):
+    if len(g) == n:
+        yield g
+        return
+    for c in range(max(g) + 2):
+        yield from partitions(n, g + (c,))
+
+def scores(w):
+    n, s = len(w), sum(w[0])
+    assert s % n == 0 and all(sum(row) == s for row in w)
+    assert all(sum(col) == s for col in zip(*w))
+    return {g: sum(w[i][j] - s // n
+                   for i in range(n) for j in range(n) if g[i] == g[j])
+            for g in partitions(n)}
+
+for m, count in [(2, 15), (3, 203), (4, 4140)]:
+    labels = (0,) * m + (1,) * m
+    for p in (999, 500):
+        w = [[p if a == b else 1000 - p for b in labels]
+             for a in labels]
+        r = scores(w)
+        best = max(r.values())
+        winners = [g for g in r if r[g] == best]
+        assert len(r) == count
+        if p == 500:
+            assert best == 0 and len(winners) == count
+        else:
+            assert winners == [labels] and best == 998*m*m
+        print(2*m, count, best / (2000*m*m), len(winners))
+
+r = scores([[53, 30, 12, 5], [30, 27, 31, 12],
+            [12, 31, 27, 30], [5, 12, 30, 53]])
+assert r[0, 1, 2, 3] == 60 and r[0, 1, 1, 2] == 72
+assert r[0, 0, 1, 1] == max(r.values()) == 80
+\end{verbatim}
+\endgroup
+
+The two runs for each $m$ give the signal and control in
+Table~\ref{tab:allparts}. The last three scores use a denominator of
+$400$ and reproduce Figure~\ref{fig:gain}. Enumeration is a reference
+test for small graphs. Its cost grows with the Bell numbers.
+
+\clearpage
+\section{Checking the three clocks}\label{sec:checktimes}
+
+Reproduce Eq.~\eqref{eq:threeclocks} and the interval in
+Eq.~\eqref{eq:survbounds}. Each row of the restricted operator is a
+list of destination and weight pairs. The missing mass is the exit
+probability. The reference root comes from the quadratic equation for
+the two internal states. The iteration itself uses only the edges.
+
+\begingroup
+\small
+\begin{verbatim}
+from fractions import Fraction as F
+from math import ceil, floor, sqrt
+
+edges = [[(0, 98), (1, 1)], [(0, 1), (1, 50)]]
+def step(v):
+    return [sum(F(w, 100)*v[j] for j, w in row) for row in edges]
+
+v = [F(5100, 99), F(300, 99)]
+assert v == [1 + t for t in step(v)]
+residence = (v[0] + 49*v[1]) / 50
+remaining = sum(v) / 2
+root = 0.74 + sqrt(0.24**2 + 0.01**2)
+lifetime = 1 / (1 - root)
+assert residence == 4 and remaining == F(300, 11)
+assert residence < remaining < lifetime
+print(*(round(float(t), 2) for t in (residence, remaining, lifetime)))
+
+s = [F(1), F(1)]
+for n in range(31):
+    y = step(s)
+    ratios = [a/b for a, b in zip(y, s)]
+    lo, hi = 1/(1-min(ratios)), 1/(1-max(ratios))
+    assert lo <= lifetime <= hi
+    if n in (0, 4, 12, 20, 30):
+        print(n, floor(lo*10000)/10000, ceil(hi*10000)/10000)
+    s = y
+assert hi - lo < F(1, 10000)
+
+# Change the killed operator to the left region of the bridge.
+edges = [[(0, F(999, 10)), (1, F(1, 10))], [(0, 50)]]
+s = [F(1), F(1)]
+for n in range(30):
+    s = step(s)
+assert [round(1-float(x), 4) for x in s] == [0.0144, 0.5069]
+\end{verbatim}
+\endgroup
+
+For the bridge, starting at the left core or at the boundary gives
+two distinct exit probabilities for the same region. The entry class
+belongs in the separate test of Section~\ref{sec:hierarchy}.
+
+\clearpage
+\section{Checking for hidden internal memory}\label{sec:checkhidden}
+
+Use the original four microstates to compute the information at both
+resolutions. Start the two survival calculations at different states of
+the left basin. Remove mass outside that basin after every step. This
+listing also checks the ten-nanosecond example of Section~\ref{sec:parameters}.
+
+\begingroup
+\small
+\begin{verbatim}
+from math import isclose, log2
+
+def bit(a, b, flip):
+    return flip if a != b else 1 - flip
+
+def info(rows):  # Uniform stationary population in this example.
+    k = len(rows)
+    return sum(p*log2(k*p) for row in rows for p in row if p) / k
+
+for eta in (0.5, 0.001):
+    e, V = 0.001, range(4)
+    T = [[bit(i//2, j//2, e)*bit(i%2, j%2, eta) for j in V]
+         for i in V]
+    def advance(x):
+        return [sum(x[i]*T[i][j] for i in V) for j in V]
+
+    P = [[int(i == j) for j in V] for i in V]
+    S = P[:2]
+    for n in range(1, 101):
+        P = [advance(x) for x in P]
+        S = [advance(x)[:2] + [0, 0] for x in S]
+        mass = sum(S[0])
+        d = sum(abs(x-y) for x, y in zip(*S)) / (2*mass)
+        q = sum(P[0][:2])
+        kept = info([[q, 1-q], [1-q, q]])
+        loss = info(P) - kept
+        assert isclose(mass, (1-e)**n)
+        assert isclose(d, (1-2*eta)**n, abs_tol=1e-12)
+        assert isclose(q, (1+(1-2*e)**n)/2)
+        assert isclose(loss, 0 if eta == 0.5 else kept, abs_tol=1e-12)
+        if n in (30, 100):
+            values = q, q-0.5, kept, 1-mass, d, loss
+            print(eta, n, [round(x, 4) for x in values])
+\end{verbatim}
+\endgroup
+
+The output follows the row order of Table~\ref{tab:hidden}. The
+conditional distance uses the common survival mass of the two initial
+states. For unequal survival, normalize each surviving row separately.
+
+\clearpage
+\section{Checking the local information update}\label{sec:checkmerge}
+
+This independent check uses unnormalized integer counts. With
+$W=\sum_{ij}w_{ij}$, the numerator of the information in bits is
+$\sum_{ij}\phi(w_{ij})+\phi(W)-\sum_i\phi(w_{i+})-\sum_j\phi(w_{+j})$.
+The factor $1/W$ is common to both partitions. The first function
+computes the full information and the second changes only the terms
+affected by the fusion. Execute both blocks in this appendix together.
+
+\begingroup
+\small
+\begin{verbatim}
+from itertools import combinations, product
+from math import isclose, log2
+from random import Random
+
+def phi(x):
+    return x*log2(x) if x else 0
+
+def combine(xs):
+    return phi(sum(xs)) - sum(map(phi, xs))
+
+def information(w):
+    W = sum(map(sum, w))
+    cells = sum(phi(x) for row in w for x in row)
+    rows = sum(phi(sum(row)) for row in w)
+    cols = sum(phi(sum(col)) for col in zip(*w))
+    return (cells + phi(W) - rows - cols) / W
+
+def change(w, a, b):
+    block = (a, b)
+    delta = combine([w[i][j] for i in block for j in block])
+    for k in range(len(w)):
+        if k not in block:
+            delta += combine([w[a][k], w[b][k]])
+            delta += combine([w[k][a], w[k][b]])
+    delta -= combine([sum(w[i]) for i in block])
+    delta -= combine([sum(row[i] for row in w) for i in block])
+    return delta / sum(map(sum, w))
+
+def group(w, g):
+    k = max(g) + 1
+    v = [[0]*k for _ in range(k)]
+    for i, row in enumerate(w):
+        for j, x in enumerate(row):
+            v[g[i]][g[j]] += x
+    return v
+\end{verbatim}
+\endgroup
+
+The dense test arrays deliberately include zeros. A sparse implementation
+can skip a neighbor missing from either list because $b(x,0)=0$, and
+cache the row totals, column totals and $W$.
+
+\clearpage
+\continued{sec:checkrandom}{Directed checks and a failed greedy choice}
+
+Each of 50 graphs has nine nodes and 36 potential merges. Directed cycles
+give balanced marginals without imposing pairwise symmetry. Extra edges
+on alternate graphs give unequal marginals. The tolerance below concerns
+floating-point arithmetic only.
+
+\begingroup
+\small
+\begin{verbatim}
+rng = Random(731)
+V = range(9)
+checks = 0
+for trial in range(50):
+    w = [[0]*9 for _ in V]
+    for i in V:
+        w[i][i] = rng.randrange(1, 20)
+        w[i][(i+1) % 9] = 5
+    for _ in range(12):
+        a, b, c = rng.sample(V, 3)
+        for i, j in ((a, b), (b, c), (c, a)):
+            w[i][j] += 3
+    if trial % 2:
+        w[0][1] += 7
+    for a, b in combinations(V, 2):
+        g = [a if i == b else i for i in V]
+        diff = information(group(w, g)) - information(w)
+        assert isclose(change(w, a, b), diff, abs_tol=1e-12)
+        assert diff <= 1e-12
+        checks += 1
+assert checks == 1800
+
+w = [[53, 30, 12, 5], [30, 27, 31, 12],
+     [12, 31, 27, 30], [5, 12, 30, 53]]
+cost = {p: -change(w, *p) for p in combinations(range(4), 2)}
+assert min(cost, key=cost.get) == (1, 2)
+r = {(0,)+g: information(group(w, (0,)+g))
+     for g in product(range(2), repeat=3) if any(g)}
+assert len(r) == 7 and max(r, key=r.get) == (0, 0, 1, 1)
+forced = max(x for g, x in r.items() if g[1] == g[2])
+print(information(w), forced, max(r.values()))
+\end{verbatim}
+\endgroup
+
+Indices in the code start at zero. The pair $(1,2)$ thus corresponds
+to nodes 2 and 3 of Figure~\ref{fig:gain}. The final line checks the
+three retained information values in Section~\ref{sec:greedy}.
+
+\clearpage
+\section{Memory and exact predictive classes}\label{sec:checkmemory}
+
+For Section~\ref{sec:memory}, two four-sign blocks suffice to cover a
+window of length four at every phase. All $4\times 2^6=256$ outcomes
+have equal weight. Check every triple in this window, including those
+that skip a frame, then count survival from the first plus sign.
+
+\begingroup
+\small
+\begin{verbatim}
+from collections import Counter
+from fractions import Fraction as F
+from itertools import combinations, product
+
+def block(a, b, c):
+    return (a, b, c, a*b*c)
+
+windows = []
+for signs in product((-1, 1), repeat=6):
+    seq = block(*signs[:3]) + block(*signs[3:])
+    windows.extend(seq[i:i+4] for i in range(4))
+assert len(windows) == 256
+for idx in combinations(range(4), 3):
+    triples = Counter(tuple(x[i] for i in idx) for x in windows)
+    assert len(triples) == 8 and set(triples.values()) == {32}
+
+starts = [x for x in windows if x[0] == 1]
+survival = F(starts.count((1, 1, 1, 1)), len(starts))
+assert survival == F(5, 32) and survival != F(1, 2)**3
+\end{verbatim}
+\endgroup
+
+For Section~\ref{sec:lossless}, a state stores a pair of coin flips.
+Each entry of $W$ counts the choices of the next flip leading to the
+destination. The rows and columns sum to two, so equality of rows
+and columns tests both directions exactly. At two steps use $W^2$.
+
+\begingroup
+\small
+\begin{verbatim}
+def classes(w):
+    return len(set(zip(map(tuple, w), zip(*w))))
+
+pairs = list(product((0, 1), repeat=2))
+w = [[int(i[1] == j[0]) for j in pairs] for i in pairs]
+w2 = [[sum(a*b for a, b in zip(row, col)) for col in zip(*w)]
+      for row in w]
+assert classes(w) == 4 and classes(w2) == 1
+print(survival, classes(w), classes(w2))
+\end{verbatim}
+\endgroup
+
+Forward prediction alone would merge states with the same second
+flip. The two-sided criterion uses the same map at both times and
+must also preserve the information in the first flip.
+
+\clearpage
+\renewcommand{\partmark}{References}
+\pdfbookmark[0]{References}{references}
+\begingroup
+\begin{thebibliography}{99}
+\label{sec:references}
+\raggedright
+\setlength{\itemsep}{1.05em}
+\setlength{\parskip}{0pt}
+
+\bibitem{prada}
+D. Prada-Gracia, J. G\'omez-Garde\~nes, P. Echenique and F. Falo.
+\emph{Exploring the Free Energy Landscape: From Dynamics to Networks
+and Back}. PLoS Computational Biology \textbf{5}, e1000415 (2009).
+\doi{10.1371/journal.pcbi.1000415}.
+See \href{https://doi.org/10.1371/journal.pcbi.1000415.s001}%
+{\emph{Text S1}} for the memory tests and
+\href{https://doi.org/10.1371/journal.pcbi.1000415.s002}%
+{\emph{Text S2}}, Eq.~(1), Figure S3 and Table S1.
+
+\bibitem{reversible}
+B. Trendelkamp-Schroer, H. Wu, F. Paul and F. No\'e.
+\emph{Estimation and uncertainty of reversible Markov models}.
+Journal of Chemical Physics \textbf{143}, 174101 (2015).
+\doi{10.1063/1.4934536}.
+
+\bibitem{short}
+F. N\"uske, H. Wu, J.-H. Prinz, C. Wehmeyer, C. Clementi and F. No\'e.
+\emph{Markov state models from short non-equilibrium simulations---Analysis
+and correction of estimation bias}. Journal of Chemical Physics
+\textbf{146}, 094104 (2017). \doi{10.1063/1.4976518}.
+
+\bibitem{park}
+S. Park and V. S. Pande.
+\emph{Validation of Markov state models using Shannon's entropy}.
+Journal of Chemical Physics \textbf{124}, 054118 (2006).
+\doi{10.1063/1.2166393}.
+
+\bibitem{darroch}
+J. N. Darroch and E. Seneta.
+\emph{On Quasi-Stationary Distributions in Absorbing Discrete-Time
+Finite Markov Chains}. Journal of Applied Probability \textbf{2},
+88--100 (1965). \doi{10.2307/3211876}.
+
+\bibitem{bianchi}
+A. Bianchi and A. Gaudilli\`ere.
+\emph{Metastable states, quasi-stationary distributions and soft measures}.
+Stochastic Processes and their Applications \textbf{126}, 1622--1680 (2016).
+\doi{10.1016/j.spa.2015.11.015}.
+
+\bibitem{aldous}
+D. Aldous and J. A. Fill.
+\href{https://www.stat.berkeley.edu/users/aldous/RWG/Book_Ralph/Ch3.S6.html}%
+{\emph{Reversible Markov Chains and Random Walks on Graphs}}.
+Chapter 3, Section 3.6.5 and Theorem 3.33 (2002).
+
+\bibitem{perron}
+A. Gautier and F. Tudisco.
+\href{https://ftudisco.github.io/siam-nonlinear-pf-tutorial/ch1/sec1/}%
+{\emph{Applied Nonlinear Perron--Frobenius Theory}}.
+SIAM LA and ILAS minitutorial (2021). See the linear case and
+the Collatz--Wielandt formula.
+
+\bibitem{tpt}
+P. Metzner, C. Sch\"utte and E. Vanden-Eijnden.
+\emph{Transition Path Theory for Markov Jump Processes}.
+Multiscale Modeling \& Simulation \textbf{7}, 1192--1219 (2009).
+\doi{10.1137/070699500}.
+
+\bibitem{landim}
+A. Gaudilli\`ere and C. Landim.
+\emph{A Dirichlet principle for non reversible Markov chains and some
+recurrence theorems}. Probability Theory and Related Fields \textbf{158},
+55--89 (2014). \doi{10.1007/s00440-012-0477-5}.
+
+\bibitem{onsager}
+L. Onsager and S. Machlup.
+\emph{Fluctuations and Irreversible Processes}.
+Physical Review \textbf{91}, 1505--1512 (1953).
+\doi{10.1103/PhysRev.91.1505}.
+
+\bibitem{cameronnotes}
+M. Cameron.
+\href{https://www.math.umd.edu/~mariakc/StochMetAppl/LectureNotes/LDT.pdf}%
+{\emph{An Introduction to the Large Deviation Theory}}.
+University of Maryland, MATH858D lecture notes, Sections 1.2--1.5.
+
+\bibitem{flows}
+M. Cameron and E. Vanden-Eijnden.
+\emph{Flows in Complex Networks: Theory, Algorithms, and Application to
+Lennard-Jones Cluster Rearrangement}.
+Journal of Statistical Physics \textbf{156}, 427--454 (2014).
+\doi{10.1007/s10955-014-0997-8}.
+
+\clearpage
+\noindent\hspace*{-\leftmargin}{\sffamily\LARGE\bfseries References\enspace
+\large\color{slate}continued}\par\medskip
+
+\bibitem{presse}
+S. Press\'e, K. Ghosh, J. Lee and K. A. Dill.
+\emph{Principles of maximum entropy and maximum caliber in statistical
+physics}. Reviews of Modern Physics \textbf{85}, 1115--1141 (2013).
+\doi{10.1103/RevModPhys.85.1115}.
+
+\bibitem{dixit}
+P. D. Dixit, J. Wagoner, C. Weistuch, S. Press\'e, K. Ghosh and K. A. Dill.
+\emph{Perspective: Maximum caliber is a general variational principle for
+dynamical systems}. Journal of Chemical Physics \textbf{148}, 010901 (2018).
+\doi{10.1063/1.5012990}.
+
+\bibitem{gao}
+Y. Gao, J.-G. Liu and O. Tse.
+\emph{Optimal control formulation of transition path problems for Markov
+jump processes}. Preprint (2023).
+\href{https://arxiv.org/abs/2311.07795}{\textsf{arXiv:2311.07795}}.
+
+\bibitem{dirichlet}
+S. P. Lalley.
+\href{https://galton.uchicago.edu/~lalley/Courses/383/networks.pdf}%
+{\emph{Electrical Networks and Reversible Markov Chains}}.
+University of Chicago lecture notes, Sections 1 and 5.
+
+\bibitem{krivov04}
+S. V. Krivov and M. Karplus.
+\emph{Hidden complexity of free energy surfaces for peptide (protein)
+folding}. Proceedings of the National Academy of Sciences \textbf{101},
+14766--14770 (2004). \doi{10.1073/pnas.0406234101}.
+
+\bibitem{krivov06}
+S. V. Krivov and M. Karplus.
+\emph{One-dimensional free-energy profiles of complex systems: progress
+variables that preserve the barriers}. Journal of Physical Chemistry B
+\textbf{110}, 12689--12698 (2006). \doi{10.1021/jp060039b}.
+
+\bibitem{bovier}
+A. Bovier and F. den Hollander.
+\emph{Metastability: A Potential-Theoretic Approach}.
+Grundlehren der mathematischen Wissenschaften \textbf{351}.
+Springer, Cham (2015). \doi{10.1007/978-3-319-24777-9}.
+
+\bibitem{wales}
+D. J. Wales and P. Salamon.
+\emph{Observation time scale, free-energy landscapes, and molecular
+symmetry}. Proceedings of the National Academy of Sciences \textbf{111},
+617--622 (2014). \doi{10.1073/pnas.1319599111}.
+
+\bibitem{guarnera}
+E. Guarnera and E. Vanden-Eijnden.
+\emph{Optimized Markov state models for metastable systems}.
+Journal of Chemical Physics \textbf{145}, 024102 (2016).
+\doi{10.1063/1.4954769}.
+
+\bibitem{gan}
+T. Gan and M. Cameron.
+\emph{A Graph-Algorithmic Approach for the Study of Metastability in
+Markov Chains}. Journal of Nonlinear Science \textbf{27}, 927--972 (2017).
+\doi{10.1007/s00332-016-9355-0}.
+
+\bibitem{mst}
+M. Cameron.
+\emph{Computing the asymptotic spectrum for networks representing energy
+landscapes using the minimum spanning tree}.
+Networks and Heterogeneous Media \textbf{9}, 383--416 (2014).
+\doi{10.3934/nhm.2014.9.383}.
+
+\bibitem{oku}
+T. Okushima, T. Niiyama, K. S. Ikeda and Y. Shimizu.
+\emph{Changes of graph structure of transition probability matrices
+indicate the slowest kinetic relaxations}.
+Physical Review E \textbf{98}, 032304 (2018).
+\doi{10.1103/PhysRevE.98.032304}.
+
+\clearpage
+\noindent\hspace*{-\leftmargin}{\sffamily\LARGE\bfseries References\enspace
+\large\color{slate}continued}\par\medskip
+
+\bibitem{stock}
+A. Jain and G. Stock.
+\emph{Identifying Metastable States of Folding Proteins}.
+Journal of Chemical Theory and Computation \textbf{8}, 3810--3819 (2012).
+\doi{10.1021/ct300077q}.
+
+\bibitem{mppcode}
+MPP project.
+\href{https://moldyn.github.io/MPP/algorithm/}%
+{\emph{Algorithm}. Most Probable Path documentation}.
+See the transition-probability similarity metric and the rules for
+extracting macrostates from the merge tree.
+
+\bibitem{bowman}
+G. R. Bowman, X. Huang and V. S. Pande.
+\emph{Using generalized ensemble simulations and Markov state models
+to identify conformational states}. Methods \textbf{49}, 197--201
+(2009). \doi{10.1016/j.ymeth.2009.04.013}.
+
+\bibitem{mcl}
+S. van Dongen.
+\href{https://ir.cwi.nl/pub/18026}{\emph{Graph Clustering by Flow Simulation}}.
+PhD thesis, Utrecht University (2000).
+
+\bibitem{gfeller}
+D. Gfeller, P. De Los Rios, A. Caflisch and F. Rao.
+\emph{Complex network analysis of free-energy landscapes}.
+Proceedings of the National Academy of Sciences \textbf{104},
+1817--1822 (2007). \doi{10.1073/pnas.0608099104}.
+
+\bibitem{stability}
+J.-C. Delvenne, S. N. Yaliraki and M. Barahona.
+\emph{Stability of graph communities across time scales}.
+Proceedings of the National Academy of Sciences \textbf{107},
+12755--12760 (2010). \doi{10.1073/pnas.0903215107}.
+
+\bibitem{infomap}
+M. Rosvall and C. T. Bergstrom.
+\emph{Maps of random walks on complex networks reveal community structure}.
+Proceedings of the National Academy of Sciences \textbf{105},
+1118--1123 (2008). \doi{10.1073/pnas.0706851105}.
+
+\bibitem{faccin}
+M. Faccin, M. T. Schaub and J.-C. Delvenne.
+\emph{State Aggregations in Markov Chains and Block Models of Networks}.
+Physical Review Letters \textbf{127}, 078301 (2021).
+\doi{10.1103/PhysRevLett.127.078301}.
+
+\bibitem{spib}
+D. Wang, Y. Qiu, E. R. Beyerle, X. Huang and P. Tiwary.
+\emph{Information Bottleneck Approach for Markov Model Construction}.
+Journal of Chemical Theory and Computation \textbf{20}, 5352--5367 (2024).
+\doi{10.1021/acs.jctc.4c00449}.
+
+\bibitem{aib}
+N. Slonim and N. Tishby.
+\href{https://proceedings.neurips.cc/paper/1999/hash/be3e9d3f7d70537357c67bb3f4086846-Abstract.html}%
+{\emph{Agglomerative Information Bottleneck}}.
+Advances in Neural Information Processing Systems \textbf{12} (1999).
+
+\bibitem{itcc}
+I. S. Dhillon, S. Mallela and D. S. Modha.
+\href{https://www.cs.utexas.edu/~inderjit/public_papers/kdd_cocluster.pdf}%
+{\emph{Information-Theoretic Co-clustering}}.
+Proceedings of the Ninth ACM SIGKDD International Conference on Knowledge
+Discovery and Data Mining, 89--98 (2003). See Lemma 2.1.
+
+\clearpage
+\noindent\hspace*{-\leftmargin}{\sffamily\LARGE\bfseries References\enspace
+\large\color{slate}continued}\par\medskip
+
+\bibitem{avena}
+L. Avena, F. Castell, A. Gaudilli\`ere and C. M\'elot.
+\emph{Random Forests and Networks Analysis}.
+Journal of Statistical Physics \textbf{173}, 985--1027 (2018).
+\doi{10.1007/s10955-018-2124-8}.
+
+\bibitem{applications}
+L. Avena and A. Gaudilli\`ere.
+\emph{Two Applications of Random Spanning Forests}.
+Journal of Theoretical Probability \textbf{31}, 1975--2004 (2018).
+\doi{10.1007/s10959-017-0771-3}.
+
+\bibitem{wilson}
+D. B. Wilson.
+\emph{Generating random spanning trees more quickly than the cover time}.
+Proceedings of the 28th Annual ACM Symposium on Theory of Computing,
+296--303 (1996). \doi{10.1145/237814.237880}.
+
+\bibitem{loop}
+L. Avena, A. Gaudilli\`ere, P. Milanesi and M. Quattropani.
+\emph{Loop-erased partitioning of a graph: mean-field analysis}.
+Electronic Journal of Probability \textbf{27}, article 67 (2022).
+\doi{10.1214/22-EJP792}.
+
+\bibitem{edmonds}
+J. Edmonds. \emph{Optimum branchings}.
+Journal of Research of the National Bureau of Standards, Section B
+\textbf{71B}, 233--240 (1967).
+\doi{10.6028/jres.071b.032}.
+
+\bibitem{pilavci}
+Y. Y. Pilavci, P.-O. Amblard, S. Barthelm\'e and N. Tremblay.
+\emph{Smoothing graph signals via random spanning forests}.
+Proceedings of ICASSP, 5630--5634 (2020).
+\href{https://arxiv.org/abs/1910.07963}{\textsf{arXiv:1910.07963}}.
+
+\bibitem{cayley}
+A. Cayley.
+\href{https://rcin.org.pl/impan/Content/143722/PDF/WA35_176630_12807-13_Art895.pdf}%
+{\emph{A theorem on trees}}.
+Quarterly Journal of Pure and Applied Mathematics \textbf{23},
+376--378 (1889).
+\end{thebibliography}
+\endgroup
+
+\subsection{Where to begin a critical reading}
+Read the residence time in~\cite{prada} alongside the initial law
+in~\cite{aldous}. Compare step (iii.C) and Text S2 of~\cite{prada}
+with the merge rule of~\cite{stock,mppcode} and the lag dependence
+in~\cite{stability}. For compression, compare the walk in Figure~1
+of~\cite{infomap} with the prediction objective of~\cite{faccin} and
+the two-sided loss in~\cite{itcc}. For forests see the root-count
+theorem in~\cite{avena}, the two-community analysis in~\cite{loop}
+and the root identity in Eq.~(5) of~\cite{pilavci}.
+
+\subsection{What this draft adds to the comparison}
+Section~\ref{sec:memory} tests a limit of the diagnostics in Text S1.
+Sections~\ref{sec:clocks}--\ref{sec:survive} distinguish three lifetimes.
+Sections~\ref{sec:infomerge}--\ref{sec:lossless} connect a local
+update to the coarsest lossless description. Appendices~\ref{sec:replicate}--%
+\ref{sec:checkmemory} reproduce the examples. The central open question
+is whether Part V identifies consistent interiors and physical time
+windows on independent empirical trajectories.
+\label{lastpage}
+\end{document}

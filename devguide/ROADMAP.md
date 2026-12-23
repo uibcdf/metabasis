@@ -54,23 +54,37 @@ BenchLab references before moving to the next layer.
 - Exact discrete-graph regression test suite (analytical 4–6 state graphs,
   split/gapped trajectories, biased-start short trajectories).
 
-## Milestone 2 — CMN, classic & improved SSD, and hierarchies (Prada-Gracia et al., 2009)
-- Rust-accelerated **classic SSD** (`method="plos2009"`, $O(2DN)$) and
-  flux-preserving coarse-grained graph lumping (`basins/ssd.py`,
-  `basins/coarse_grain.py`).
-- **Improved SSD** research track: general non-grid graphs (arbitrary node
-  degrees), deterministic tie-breaking, and statistical noise-robustness on
-  sparsely sampled edges.
+## Milestone 2 — Classic SSD, basin discovery and hierarchies
+
+### Reproduce the 2009 reference
+
+- Implement **classic SSD** (`method="plos2009"`) with its $2D$ stopping
+  rule and reproducible random ties. Measure edge ranking separately from
+  the descent. Aggregate the stationary fluxes of each partition.
 - **Free-energy disconnectivity graphs**: both nodal Hoshen–Kopelman
   percolation (Prada-Gracia 2009) and **equilibrium max-flow / min-cut
   Gomory–Hu disconnectivity graphs** (Krivov & Karplus 2002, 2004).
 - **Temporal basin hierarchy** via propagated networks ($[\mathbf{S}(\Delta t)]^m$)
   + SSD (`hierarchies/temporal.py`).
-- **Memory & Markovianity validation**: Park–Pande $R_\tau$ and
-  Chapman–Kolmogorov $D_{\mathrm{KL}}$ (`validation/markovianity.py`).
-- **Acceptance milestone**: end-to-end reproduction of Figures 1–2 and S1–S2
-  of Prada-Gracia et al. (2009) on `HierarchicalFunnel2D` (`LandscapeMT`
-  BenchLab `2d/hierarchical_funnel`) and Figures 3–5 on alanine dipeptide.
+- Reproduce the Park–Pande $R_{t_m}$ and Chapman–Kolmogorov
+  $D_{\mathrm{KL}}$ checks in Text S1. Compare Figures 1–2 and S1–S2 of
+  Prada-Gracia et al. (2009) against `HierarchicalFunnel2D` in `LandscapeMT`
+  BenchLab and Figures 3–5 against alanine dipeptide.
+
+### Investigate a successor
+
+- [x] Document the [working hypothesis and counterexamples](drafts/ssd-successor/ssd-successor.pdf)
+  and provide [reproducible calculations](drafts/ssd-successor/ssd-successor.tex).
+- [ ] Turn the exact examples into benchmark cases. Include a flat landscape,
+  hidden slow motion, four-frame memory and a system with no resolved split.
+- [ ] Compare graph proposals on the same data. Measure persistence,
+  predictive loss, internal mixing, first exits and returns. Test how results
+  change under neutral refinements, rare visits and changes in sampling lag.
+- [ ] Choose the resolution and validation protocol before viewing reference
+  labels. Test the resulting partitions on independent runs. Report competing
+  assignments and times at which the evidence is inconclusive.
+- [ ] Measure runtime and peak memory on sparse graphs up to millions of nodes
+  before selecting a production algorithm.
 
 ## Milestone 3 — Cut-based profiles (cFEP), Krivov diffusion $D(x)$, and interactive viz v1
 - **Cut-based Free Energy Profiles (cFEP)** (`cut_profiles/cfep.py`) along

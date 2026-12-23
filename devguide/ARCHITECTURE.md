@@ -20,7 +20,7 @@
    works on integer IDs. Molecular data and file formats stay with consumers.
 4. **Lean Rust numerical kernel + ergonomic Python API**:
    Performance-critical graph algorithms (boundary-safe pair/triple counting,
-   Tarjan SCC, reversible MLE, classic & improved SSD, Hoshen–Kopelman
+   Tarjan SCC, reversible MLE, classic SSD, Hoshen–Kopelman
    percolation, Gomory–Hu / Dinic max-flow min-cut, cFEP / Krivov $Z_{C,\alpha}$
    sweeps, sparse propagation, TPT pathway peeling, and dTRAM/TRAM fixed-point
    solvers) live in Rust (`PyO3` `abi3-py311`, `setuptools-rust` with explicit
@@ -80,7 +80,7 @@ metabasis/
 │       ├── operations.rs          # Count aggregation, removal and ranking
 │       ├── counting.rs            # Boundary/gap-safe pairs, triples (R_tau), core sets
 │       ├── estimators.rs          # Tarjan SCC, reversible MLE, flux lumping, dTRAM/TRAM
-│       ├── ssd.rs                 # Classic PLoS 2009 SSD + improved noise-robust SSD
+│       ├── ssd.rs                 # Classic PLoS 2009 SSD traversal
 │       ├── cuts.rs                # Hoshen-Kopelman, Dinic max-flow / Gomory-Hu min-cut, cFEP & Z_{C,alpha}
 │       └── paths.rs               # Graph propagation, TPT net-flux pathway peeling
 ├── metabasis/
@@ -103,7 +103,7 @@ metabasis/
 │   │   ├── rate_network.py        # Continuous-time sister graph RateNetwork (master eq. / KTN)
 │   │   └── estimators.py          # Count graph, active SCC, direct / reversible MLE / Bayesian
 │   ├── basins/
-│   │   ├── ssd.py                 # Classic PLoS 2009 SSD + improved general-graph SSD
+│   │   ├── ssd.py                 # Classic PLoS 2009 SSD interface
 │   │   ├── pcca.py                # Spectral PCCA+ metastable decomposition
 │   │   └── coarse_grain.py        # Flux-preserving graph lumping (Prada-Gracia Eqs. 4-5)
 │   ├── hierarchies/
@@ -183,8 +183,14 @@ API, counting invariants and storage decisions.
   builds the result directly from the mapping for independent networks.
 - `ascent_candidates()` makes one native pass over the outgoing lists.
   Only positive non-self counts are eligible. Zero counts remain visible
-  in structural rankings. The result follows `original_ids` order. Basin assignment and path
-  tracing belong to the SSD algorithms.
+  in structural rankings. The result follows `original_ids` order. Basin
+  assignment and path tracing belong to the analysis layer.
+- The [SSD research draft](drafts/ssd-successor/ssd-successor.pdf) separates
+  graph operations from path measurements. A snapshot supplies counts for
+  its own lag. Direct tests of longer histories, survival and first hits
+  need ordered segments from the caller or an [optional trajectory
+  archive](IO.md#optional-trajectories). Keep the original microstate
+  labels for internal mixing tests. Grouped counts alone lose this detail.
 - [Unique labels](TRANSITION_NETWORK.md#unique-node-labels) resolve to public
   IDs at the Rust API boundary. Trajectories register new labels in first-seen
   order after reserving explicit IDs across the batch. Sparse indexes share
@@ -249,5 +255,5 @@ failed checks through `smonitor`, and normalize time units with
 | --- | --- |
 | Molecular loading, selections, dihedrals, contacts, periodic geometry, `structure_indices` | **`MolSysMT`** / **`LandscapeMT`** |
 | Equilibrium profiles $\Delta F(\xi)$, explicit basins, MBAR/WHAM, metadynamics, Hummer–Szabo, WESTPA, `BenchLab` | **`LandscapeMT`** |
-| Generic numeric TICA/VAMP & clustering, graph-first `TransitionNetwork` & `RateNetwork`, classic + improved SSD, nodal & min-cut disconnectivity graphs, temporal hierarchies, cFEP & Krivov diffusion $D(x)$, $R_\tau$ / CK / $D_{\mathrm{KL}}$, reversible MLE, PCCA+, core sets / milestoning, HMM, MFPT, TPT, dTRAM/TRAM, static & D3.js interactive viz | **`Metabasis`** |
+| Generic numeric TICA/VAMP & clustering, graph-first `TransitionNetwork` & `RateNetwork`, classic SSD and basin discovery, nodal & min-cut disconnectivity graphs, temporal hierarchies, cFEP & Krivov diffusion $D(x)$, $R_\tau$ / CK / $D_{\mathrm{KL}}$, reversible MLE, PCCA+, core sets / milestoning, HMM, MFPT, TPT, dTRAM/TRAM, static & D3.js interactive viz | **`Metabasis`** |
 | Mapping Metabasis microstate/basin/path outputs back to representative molecular conformers, `structure_indices`, and linked `MolSysViewer` 3D views | **`LandscapeMT`** (thin molecular orchestration layer over `Metabasis`) |
