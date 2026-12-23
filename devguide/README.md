@@ -19,6 +19,9 @@ and implementation roadmap for **Metabasis**.
   resolution. It compares graph-based discovery methods, distinguishes three
   escape times and tests what predictive compression can preserve. Part V
   proposes how to test candidate basins on independent trajectories.
+  The complete Spanish edition is available as a
+  [PDF](drafts/ssd-successor/ssd-successor-es.pdf) and
+  [LaTeX source](drafts/ssd-successor/ssd-successor-es.tex).
 - **[I/O and the h5mtb format](IO.md)** covers HDF5
   snapshots, [optional microstate tracking](IO.md#microstates-and-current-nodes),
   archived trajectories, partial reads and construction from files of
@@ -46,7 +49,12 @@ pdflatex -halt-on-error -output-directory=build ssd-successor.tex
 pdflatex -halt-on-error -output-directory=build ssd-successor.tex
 ```
 
-Check the log and page references, then copy `build/ssd-successor.pdf` to
-`ssd-successor.pdf` when publishing a revision. To reproduce the numerical
+For the Spanish edition, use `ssd-successor-es.tex` in both passes with
+Spanish support for Babel and Spanish hyphenation patterns installed.
+Both editions use the same section and equation numbers, examples and
+Python listings.
+
+Check the log and page references, then copy the matching PDF from `build/`
+next to its source when publishing a revision. To reproduce the numerical
 checks, run the Python listings in each of Appendices A–G in order, using a
 fresh interpreter per appendix. They use only the standard library.

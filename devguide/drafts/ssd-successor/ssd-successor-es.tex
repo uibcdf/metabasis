@@ -1,0 +1,3530 @@
+% Metabasis working draft 4.1, Spanish edition of ssd-successor.tex.
+% With pdfLaTeX, Spanish language support and PGF/TikZ installed, run these commands in this directory.
+%   mkdir -p build
+%   pdflatex -halt-on-error -output-directory=build ssd-successor-es.tex
+%   pdflatex -halt-on-error -output-directory=build ssd-successor-es.tex
+% After checking the build, refresh the copy for readers with
+%   cp build/ssd-successor-es.pdf ssd-successor-es.pdf
+% No BibTeX, shell escape, external images or Python execution are required.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-tabla,es-nolists]{babel}
+\usepackage[left=24mm,right=24mm,top=25mm,bottom=25mm,
+            headheight=15pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{amsmath,amssymb,array,booktabs,xcolor,tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{182F43}
+\definecolor{sea}{HTML}{006D6A}
+\definecolor{rust}{HTML}{A24620}
+\definecolor{slate}{HTML}{455D6E}
+\definecolor{mist}{HTML}{EAF5F3}
+\definecolor{rulegray}{HTML}{C8D9DD}
+\hypersetup{pdflang={es},pdftitle={En busca de un sucesor de SSD},
+  pdfauthor={Metabasis},
+  pdfsubject={Identificación de cuencas metaestables en redes de transición},
+  colorlinks=true,linkcolor=sea,citecolor=sea,urlcolor=sea,
+  bookmarksopen=true,bookmarksnumbered=true}
+\urlstyle{same}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{.48em plus 1pt minus 1pt}
+\setlength{\emergencystretch}{1em}
+\raggedbottom
+\newcommand{\partmark}{Documentos de trabajo}
+\newcommand{\studyPart}[3]{%
+  \renewcommand{\partmark}{#1\enspace / \enspace #2}%
+  \pdfbookmark[0]{#1. #3}{part#1}%
+  {\sffamily\small\bfseries\color{sea}PARTE #1\enspace / \enspace #3\par}%
+  \smallskip{\color{rulegray}\hrule height .7pt}\medskip}
+\newcommand{\continued}[2]{%
+  \phantomsection\label{#1}\pdfbookmark[2]{#2}{cont-#1}%
+  {\sffamily\LARGE\bfseries #2\par}}
+\makeatletter
+\def\ps@working{%
+  \def\@oddhead{\sffamily\footnotesize\color{slate}%
+    \textbf{\color{sea}METABASIS}\quad \partmark\hfil
+    En busca de un sucesor de SSD}%
+  \def\@oddfoot{\sffamily\footnotesize\color{slate}%
+    Borrador 4.1\quad\textcolor{rulegray}{/}\quad 23 de diciembre de 2026\hfil
+    \textbf{\color{ink}\thepage}\enspace / \pageref*{lastpage}}%
+  \let\@evenhead\@oddhead\let\@evenfoot\@oddfoot}
+\def\ps@opening{\ps@working\let\@oddhead\@empty}
+\renewcommand\section{\@startsection{section}{1}{0pt}%
+  {-2.5ex plus -.5ex}{1.15ex}{\sffamily\LARGE\bfseries\color{ink}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}%
+  {-1.7ex plus -.3ex}{.35ex}{\sffamily\large\bfseries\color{sea}}}
+\renewcommand{\@seccntformat}[1]{\textcolor{sea}{\csname the#1\endcsname}\quad}
+\makeatother
+\pagestyle{working}
+\setcounter{secnumdepth}{1}
+\setcounter{tocdepth}{1}
+\newcommand{\dt}{\Delta t}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\Exp}{\mathbb E}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\tobs}{t_{\mathrm{obs}}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\kb}{k_{\mathrm B}}
+\newcommand{\shead}[1]{{\sffamily\bfseries\color{ink}#1}}
+\newcommand{\note}[2]{%
+  \par\smallskip\begingroup\setlength{\fboxsep}{10pt}%
+  \noindent\colorbox{mist}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+    \sffamily\color{ink}\textbf{\color{sea}#1}\par\smallskip #2}}\par\endgroup}
+\newcommand{\figtext}[2]{%
+  \refstepcounter{figure}\label{#1}\par
+  {\small\color{slate}\shead{Figura \thefigure.}\enspace #2\par}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\textsf{doi.org/#1}}}
+\newcommand{\topic}[2]{%
+  \noindent\hyperref[#1]{#2}\nobreak\dotfill\pageref{#1}\par}
+\tikzset{vertex/.style={circle,minimum size=6.3mm,inner sep=0pt,
+    fill=white,draw=ink,line width=.85pt,text=ink,font=\sffamily\small\bfseries},
+  sink/.style={vertex,fill=sea,draw=sea,text=white},
+  arrow/.style={color=sea,line width=1.15pt,-{Stealth[length=2.1mm]}}}
+\begin{document}
+\color{ink}
+\thispagestyle{opening}
+\pdfbookmark[0]{Pregunta de investigación}{opening}
+{\sffamily\bfseries\small\color{sea}METABASIS\quad / \quad BORRADOR DE INVESTIGACIÓN 04.1\par}
+\vspace{5mm}
+{\sffamily\bfseries\fontsize{28}{32}\selectfont
+ En busca de un sucesor de SSD\par}
+{\sffamily\Large\color{slate}Identificación de cuencas metaestables en redes de transición\par}
+\vspace{3mm}
+{\color{sea}\hrule height 1.15pt}
+\vspace{3mm}
+
+\textbf{¿Podemos deducir de la dinámica qué microestados se equilibran entre
+sí a una resolución física dada?} El descenso estocástico de máxima pendiente
+(\emph{Stochastic Steepest Descent}, SSD) sigue la relajación hacia mínimos
+locales. Deja de buscar un paso descendente tras un número de intentos que
+depende de la dimensión de la malla~\cite{prada}. Buscamos un criterio físico
+que funcione también en grafos irregulares.
+
+Nuestra hipótesis es que, a la escala de observación, una cuenca conserva su
+identidad aunque se pierda la memoria del punto de partida en su interior. El
+resultado debe resistir un cambio de etiquetas, mostrar cuándo el destino es
+ambiguo y precisar cómo se midió el tiempo de escape.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \foreach \offset/\titletext in {0/Red de transición,5.2/Un bosque posible,10.4/Otro bosque posible}{
+    \begin{scope}[shift={(\offset,0)}]
+      \node[font=\sffamily\small\bfseries,text=ink] at (0,1.24) {\titletext};
+      \coordinate (v1) at (-1.22,.57); \coordinate (v2) at (-1.22,-.57);
+      \coordinate (v3) at (1.22,.57);  \coordinate (v4) at (1.22,-.57);
+      \ifdim\offset pt=0pt
+        \foreach \a in {1,2} \foreach \b in {3,4}
+          \draw[slate,densely dashed,line width=.55pt] (v\a)--(v\b);
+        \draw[sea,line width=2pt] (v1)--(v2) (v3)--(v4);
+        \foreach \i in {1,...,4} \node[vertex] at (v\i) {\i};
+      \else
+        \node[sink] (a) at (v1) {1};
+        \node[vertex] (b) at (v2) {2};
+        \node[vertex] (c) at (v3) {3};
+        \draw[arrow] (b)--(a);
+        \ifdim\offset pt<6pt
+          \node[sink] (d) at (v4) {4};
+          \draw[arrow] (c)--(d);
+        \else
+          \node[vertex] (d) at (v4) {4};
+          \draw[arrow] (d)--(c);
+          \draw[arrow,rust] (c)--(a);
+        \fi
+      \fi
+    \end{scope}
+  }
+\end{tikzpicture}
+\end{center}
+\figtext{fig:opening}{Los cuatro estados tienen la misma población. El
+intercambio es mucho más rápido por los enlaces verticales que por los
+discontinuos. Ambos bosques son posibles en esta red. Los círculos rellenos
+indican las raíces. En la sección~\ref{sec:example} calculamos la probabilidad
+de la partición en dos pares.}
+
+\subsection{Conclusiones provisionales}
+\shead{Especificar la distribución inicial.} En un ejemplo reversible, una
+misma región tiene un tiempo medio de residencia de $4\,\dt$, un tiempo medio
+restante de $27.27\,\dt$ y una vida media cuasiestacionaria de $50.53\,\dt$.
+Podemos acotar esta última calculando la supervivencia sobre el grafo
+disperso.
+
+\shead{Examinar el interior y las trayectorias.} Dos secuencias de etiquetas
+de cuenca con idéntica ley pueden ocultar relajaciones internas distintas.
+Incluso si las probabilidades de transición coinciden a todos los retardos, la
+predicción de supervivencia puede fallar.
+
+\shead{Separar la búsqueda de la validación.} Los flujos incidentes permiten
+calcular cambios locales de persistencia e información predictiva. Los bosques
+ofrecen otra vía para proponer núcleos. Las tres requieren pruebas cinéticas
+independientes. Presentamos resultados analíticos y una propuesta de
+investigación. Falta evaluar su rendimiento en redes empíricas.
+
+\subsection{Guía de lectura}
+{\small\setlength{\parskip}{.18em}
+\topic{sec:notation}{Notación y convenciones}
+\topic{sec:requirements}{I\qquad Fundamentos físicos y redes de transición}
+\topic{sec:basin}{II\quad\ \ Metaestabilidad, fronteras de las cuencas y
+tiempo físico}
+\topic{sec:action}{III\quad Principios para descubrir cuencas}
+\topic{sec:greedy}{IV\quad Experimentos exactos y contraejemplos}
+\topic{sec:synthesis}{V\quad\ \ Un programa de investigación para Metabasis}
+\topic{sec:replicate}{Cálculos reproducibles}
+\topic{sec:references}{Referencias y lecturas recomendadas}
+}
+
+\clearpage
+\pdfbookmark[1]{Notación y convenciones}{notation}
+\phantomsection\label{sec:notation}
+{\sffamily\LARGE\bfseries Notación y convenciones\par}
+
+Cada trayectoria es una secuencia de etiquetas de regiones elegidas por el
+usuario. Los cálculos sobre el grafo prescinden de las coordenadas.
+
+\begingroup
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l
+ >{\raggedright\arraybackslash}p{.686\linewidth}@{}}
+\toprule
+\shead{Símbolo} & \multicolumn{1}{l@{}}{\shead{Significado}}\\
+\midrule
+$X_k,\ Y_k=g(X_k)$ & Microestado y grupo en el instante $k$. La misma
+asignación determinista $g$ etiqueta ambos extremos de cada par.\\[4pt]
+$C_{ij},\,s_i,\,w_i$ & Conteo dirigido, total de salidas y peso del nodo, que
+puede incluir visitas adicionales.\\[4pt]
+$\dt,\ t_n=n\dt$ & Intervalo de muestreo y retardo tras $n$ pasos.\\[4pt]
+$\tobs,\ \tau$ & Resolución física solicitada y tiempo medio hasta la parada
+de un paseo auxiliar.\\[4pt]
+$T=(p_{ij}),\,P^{(n)}$ & Modelo de un paso y ley condicional a un retardo
+dado. Cada fila es un origen. Un modelo de Markov predice
+$P^{(n)}=T^n$.\\[4pt]
+$\pi_i,\ \pi_A$ & Masa estacionaria del estado $i$ y del conjunto $A$.\\[4pt]
+$f^{(n)}_{AB},\,q_A(n)$ & Probabilidad conjunta de los grupos $A,B$ a $n$
+pasos. Probabilidad de acabar en $A$ si se parte de la ley estacionaria en
+$A$.\\[4pt]
+$C_a,\ h_i^{(a)}$ & Núcleo $a$ y probabilidad de llegar a él antes que a los
+demás desde $i$. Distíngase $C_a$ del conteo de pares $C_{ij}$.\\[4pt]
+$H_D,\ D_A$ & Pasos hasta alcanzar $D$ y duración, en observaciones, de una
+estancia en $A$ desde la entrada.\\[4pt]
+$K_A,\ \nu_A,\ \lambda_A$ & Ley de transición con absorción al salir,
+distribución cuasiestacionaria y supervivencia a un paso bajo esa
+distribución.\\[4pt]
+$r_n(g),\,I_n(g),\,\mathcal L_n(g)$ & Exceso de persistencia, información
+retenida e información perdida entre los dos extremos.\\[4pt]
+$K_\tau,\,R(F)$ & Distribución de la raíz alcanzada desde cada origen y número
+de raíces del bosque $F$.\\[4pt]
+$d_A(n),\,e_A(n)$ & Memoria residual entre los supervivientes y probabilidad
+de salida para las distribuciones iniciales ensayadas.\\
+\bottomrule
+\end{tabular*}
+\endgroup
+
+\subsection{Convenciones de tiempo y probabilidad}
+Contamos una salida si se observa en el muestreo. Multiplicamos los pasos por
+$\dt$ para obtener la duración. Las excursiones entre muestras exigen mayor
+resolución o un modelo de las trayectorias. Para la información predictiva y
+las longitudes de código usamos $\log_2$ y bits. Para la energía libre, la
+acción y la prueba de propagación usamos logaritmos naturales. Denotamos por
+$\one$ un indicador o un vector de unos, y por $\pi(\cdot\mid A)$ la ley
+estacionaria condicionada a $A$.
+
+\subsection{Guía de los cálculos}
+{\small\setlength{\parskip}{.22em}
+\topic{sec:memory}{Qué detectan las dos pruebas de memoria del suplemento Text
+S1}
+\topic{sec:clocks}{Tiempo desde la entrada, tiempo restante y escape
+cuasiestacionario}
+\topic{sec:survive}{Cotas obtenidas al recorrer el grafo}
+\topic{sec:boundary}{Por qué importa la elección de los estados iniciales}
+\topic{sec:infomerge}{Cambio en la información predictiva al fusionar dos
+nodos}
+\topic{sec:lossless}{Cuándo existe una única partición de máxima compresión
+sin pérdida predictiva}
+\topic{sec:hidden}{Dos secuencias de etiquetas de cuenca con la misma ley}
+\topic{sec:parameters}{La prueba de diez nanosegundos y el papel de las
+tolerancias}
+}
+
+\clearpage
+\studyPart{I}{Fundamentos}{Fundamentos físicos y redes de transición}
+\section{¿Qué debería lograr un sucesor de SSD?}\label{sec:requirements}
+
+En un experimento podríamos preguntarnos qué conformaciones siguen siendo
+distinguibles al cabo de un microsegundo. Un método numérico debe traducir la
+pregunta en pruebas sobre una trayectoria. En este documento distinguimos tres
+tiempos.
+
+\begin{center}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lp{.78\linewidth}@{}}
+\toprule
+\shead{Tiempo} & \multicolumn{1}{l@{}}{\shead{Qué determina}}\\
+\midrule
+$\dt$ & Intervalo de muestreo para transiciones consecutivas. Los sucesos
+entre observaciones pueden pasar inadvertidos.\\[4pt]
+$\tobs$ & Resolución física solicitada. Buscamos regiones donde la mezcla
+ocurra mucho antes de ese tiempo y pocas trayectorias hayan salido al
+alcanzarlo.\\[4pt]
+$\tau$ & Tiempo medio de parada de un paseo aleatorio auxiliar. Podemos
+variarlo sin cambiar los otros dos tiempos.\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\subsection{Requisitos científicos}
+\begin{enumerate}
+ \setlength{\itemsep}{.35em}\setlength{\parskip}{0pt}
+ \item \shead{Dimensión.} Admitir cualquier patrón de vecindad sin conocer el
+ número de coordenadas ni fijar un número preferente de vecinos.
+ \item \shead{Refinamiento.} Conservar las conclusiones cinéticas al
+ subdividir estados de forma que la dinámica observable permanezca intacta.
+ \item \shead{Resolución.} Precisar el tiempo o la barrera que se resuelve,
+ sus unidades y las hipótesis que permiten interpretarlos.
+ \item \shead{Número de estados.} Inferir cuántas regiones respaldan los datos
+ y admitir alternativas cuando varias descripciones encajen igual de bien.
+ \item \shead{Pertenencia.} Conservar la incertidumbre de la asignación y
+ distinguir entre competencia física de varios destinos y error de muestreo.
+ \item \shead{Rutas paralelas.} Sumar el peso de los caminos que llegan a un
+ mismo destino por canales diferentes.
+ \item \shead{Cuellos de botella cinéticos.} Detectar el atrapamiento incluso
+ si todas las celdas tienen igual población de equilibrio.
+ \item \shead{Dirección.} Admitir dinámicas irreversibles y especificar qué
+ conclusiones dependen del balance detallado.
+ \item \shead{Datos finitos.} Cuantificar la incertidumbre debida a
+ trayectorias cortas, sucesos raros, transiciones sin observar y observaciones
+ dependientes.
+ \item \shead{Operaciones sobre el grafo.} Buscar las cuencas directamente en
+ el grafo disperso y contrastar los resultados con métodos espectrales en
+ casos manejables.
+ \item \shead{Escala.} Medir memoria y tiempo de ejecución con millones de
+ estados sin almacenar todos los pares de vértices.
+ \item \shead{Jerarquía.} Recuperar cuencas anidadas cuando los datos lo
+ justifiquen y registrar cambios de pertenencia entre resoluciones.
+\end{enumerate}
+
+Comparemos las particiones a retardos fijos $t_n=n\dt$ cercanos a $\tobs$. Los
+paseos cuyo tiempo medio de parada es $\tau$ tienen duraciones diversas.
+Registrar los tres tiempos permite reproducir la comparación.
+
+\clearpage
+\section{¿Cuándo se detiene SSD?}\label{sec:ssd}
+
+\subsection{De las observaciones al grafo estocástico}
+Partimos de trayectorias discretas con un intervalo de muestreo común $\dt$.
+Denotamos por $C_{ij}$ el número de transiciones observadas $i\to j$,
+incluidas las permanencias. Solo contamos observaciones consecutivas del mismo
+segmento continuo. En la \texttt{TransitionNetwork} de Metabasis, cada
+transición incrementa en uno el peso del origen. Una visita explícita añade
+una unidad al peso del nodo sin aportar un enlace. Así obtenemos
+\begin{equation}
+ s_i=\sum_j C_{ij},\qquad w_i=s_i+v_i,\qquad
+ \widehat p_{ij}=\frac{C_{ij}}{s_i}\quad(s_i>0).
+ \label{eq:counts}
+\end{equation}
+Aquí $v_i$ cuenta las visitas explícitas. Un nodo observado solo al final de
+un segmento puede tener $s_i=0$. Desconocemos su ley de salida. Considerarlo
+absorbente crearía un atractor artificial.
+
+Escribiremos $p_{ij}=\Prob(X_{n+1}=j\mid X_n=i)$, con el origen en primer
+lugar. La matriz estocástica por filas $T=(p_{ij})$ es la traspuesta de la
+matriz estocástica por columnas $S$ de Prada-Gracia y
+colaboradores~\cite{prada}. El modelo puede usar probabilidades empíricas o
+ajustadas. Su ley estacionaria $\pi$ satisface $\pi T=\pi$ y puede diferir de
+los pesos observados de los nodos tras normalizarlos.
+
+\subsection{La decisión local en el algoritmo de 2009}
+En el microestado $i$ ordenamos los destinos $j\ne i$ de mayor a menor
+$p_{ij}$. Probamos el mejor vecino disponible. Seguimos el enlace si
+$p_{ij}>p_{ji}$. Si el vecino ya tiene asignada una cuenca, propagamos su
+etiqueta hacia atrás por el camino. En caso contrario, continuamos el
+descenso. Si falla la prueba, descartamos el enlace y probamos el siguiente.
+El paso (iii.C) declara un mínimo local tras $2D$ intentos fallidos en el
+mismo nodo, donde $D$ es el número de coordenadas discretizadas. El algoritmo
+original resuelve los empates al azar.
+
+En un enlace reversible con flujo positivo, el balance detallado implica
+\begin{equation}
+ \pi_i p_{ij}=\pi_j p_{ji}
+ \quad\Longrightarrow\quad
+ \frac{p_{ij}}{p_{ji}}=\frac{\pi_j}{\pi_i}
+ =\exp\!\left[-\frac{F_j-F_i}{\kb T_{\rm bath}}\right].
+ \label{eq:balance}
+\end{equation}
+Aquí $F_i=-\kb T_{\rm bath}\log\pi_i+\mathrm{const}$ es la energía libre de
+una celda. Para interpretarla como un perfil puntual hay que tener en cuenta
+el volumen de la celda y la medida de referencia. Las celdas de igual volumen
+del artículo original facilitaban esa interpretación.
+
+En estas condiciones, el descenso estricto evita los ciclos. La regla de los
+$2D$ intentos reduce el riesgo de que un salto infrecuente a un pozo más
+profundo borre un mínimo local. En un grafo irregular ni el grado ni $D$
+indican cuánto se tarda en cruzar una barrera. En un estado estacionario
+forzado, una corriente puede incluso satisfacer la desigualdad local a lo
+largo de todo un ciclo.
+
+La regla original determina el número de mínimos. Lo que cuesta interpretar
+físicamente es el límite de la búsqueda. Cambiar la malla puede alterar el
+orden de los vecinos aun cuando se conserve la cinética lenta.
+
+\note{Qué conviene conservar}{Mantengamos el grafo disperso, la dirección del
+tiempo y la posibilidad de seguir la relajación desde cualquier nodo.
+Busquemos un criterio de parada que conserve su sentido al cambiar la
+discretización.}
+
+\clearpage
+\section{¿Qué conteos puede generar una trayectoria?}\label{sec:trajectory}
+
+\subsection{Una restricción exacta incluso lejos del equilibrio}
+Consideremos segmentos sin ponderar $x^{(r)}_0,\ldots,x^{(r)}_{\ell_r}$ en un
+espacio de estados común y con el mismo $\dt$. Separamos los segmentos donde
+faltan datos o hay reinicios independientes. Si la lectura por bloques divide
+una trayectoria continua, conservamos el par que cruza la división. Cada
+aparición interior aporta una llegada y una salida. Al sumar las diferencias
+entre indicadores consecutivos de cada estado obtenemos
+\begin{equation}
+ \boxed{\displaystyle s_i-\sum_j C_{ji}
+   =\sum_r\big[\one\{x^{(r)}_0=i\}-\one\{x^{(r)}_{\ell_r}=i\}\big]},
+ \qquad \sum_{ij} C_{ij}=\sum_r\ell_r .
+ \label{eq:endpoints}
+\end{equation}
+Usamos el total de salidas $s_i$ de la ec.~\eqref{eq:counts}. Las visitas
+explícitas quedan fuera de la identidad. Cada segmento recorre una vez cada
+copia de los enlaces que aporta, lo que constituye un recorrido euleriano en
+el multigrafo dirigido. En un segmento cerrado coinciden llegadas y salidas en
+cada nodo. Aun así, la secuencia $1,2,3,1$ carece de enlaces inversos. La suma
+conserva la identidad al agrupar estados. Al eliminarlos hay que recalcular
+los extremos de los tramos que quedan.
+
+\subsection{Qué aporta el ensamble físico}
+La estacionariedad implica una población $\pi$ constante en el tiempo. Para un
+proceso estacionario definimos $P^{(n)}_{ij}=\Prob(X_{k+n}=j\mid X_k=i)$ y la
+ley conjunta $f^{(n)}_{ij}=\pi_i P^{(n)}_{ij}$. Ambas marginales son $\pi$. En
+equilibrio, para etiquetas de configuración, la invariancia bajo inversión
+temporal implica $f^{(n)}_{ij}=f^{(n)}_{ji}$ a cualquier retardo, incluso con
+memoria. Para etiquetas en el espacio de fases hay que invertir los
+momentos~\cite{reversible}. Los conteos finitos pueden ser asimétricos.
+Conviene conservar las dos direcciones y contrastar todo ajuste reversible con
+el protocolo de muestreo.
+
+Al combinar muchas trayectorias cortas puede persistir un gran desequilibrio
+entre los extremos o un sesgo en la distribución dentro de las
+celdas~\cite{short}. Registremos la preparación, la temperatura, las fuerzas
+externas y la ponderación de cada ensamble. Antes de combinarlos hay que
+comprobar su compatibilidad. Inferir poblaciones de equilibrio de una sola
+trayectoria larga también exige explorar bien los estados relevantes.
+
+\subsection{Lo que el grafo olvida}
+Ambas secuencias dan $C_{00}=C_{01}=C_{10}=C_{11}=2$. La última columna cuenta
+los pares de etiquetas iguales separadas por dos pasos dentro de cada
+segmento.
+\begin{center}
+\begin{tabular}{@{}lc@{}}
+\toprule
+\shead{Segmento observado} & \shead{Coincidencias a $2\dt$}\\
+\midrule
+$0,\ 0,\ 1,\ 1,\ 0,\ 0,\ 1,\ 1,\ 0$ & $0/7$\\
+$0,\ 0,\ 0,\ 1,\ 1,\ 1,\ 0,\ 1,\ 0$ & $4/7$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Ambas cadenas ajustadas a un paso predicen $1/2$. El ejemplo muestra que se
+pierde información de orden. Para evaluar un modelo de Markov, comparemos la
+ley empírica $P^{(n)}$ con $T^n$ a distintos retardos y con distintas
+historias previas, teniendo en cuenta el error de muestreo. La coincidencia a
+unos pocos retardos no demuestra que el proceso sea markoviano.
+
+\clearpage
+\section{¿Cuándo es fiable un modelo de un paso?}\label{sec:memory}
+
+El suplemento Text S1 del artículo de SSD~\cite{prada} examina la memoria de
+la secuencia discreta y la propagación usada en su jerarquía temporal. Sean
+$U=X_k$, $V=X_{k+m}$ y $W=X_{k+2m}$ tres observaciones de un mismo segmento
+continuo. Para una separación $t_m=m\dt$, la información relativa de Park y
+Pande~\cite{park} es
+\begin{equation}
+ R_{t_m}=\frac{H(W\mid V)-H(W\mid V,U)}{H(W\mid V)}
+       =\frac{I(U;W\mid V)}{H(W\mid V)} .
+ \label{eq:park}
+\end{equation}
+El numerador mide cuánto mejora la predicción al conocer una etiqueta
+anterior. Si el denominador se anula, se indican las entropías y se deja el
+cociente sin definir. Un numerador nulo solo informa sobre esa longitud de
+historia. Conviene examinar cada estado, pues los poco frecuentes apenas
+influyen en la media.
+
+La segunda prueba compara la ley condicional observada $P^{(n)}$ con la
+predicción ajustada $T^n$. Con nuestra convención por filas, la discrepancia
+de Chapman--Kolmogorov de Text S1 en régimen estacionario se escribe
+\begin{equation}
+ D_{\rm CK}(n)=\sum_{i,j:\,P^{(n)}_{ij}>0}
+       \pi_i P^{(n)}_{ij}\ln\frac{P^{(n)}_{ij}}{(T^n)_{ij}} .
+ \label{eq:ck}
+\end{equation}
+Como en el artículo, esta divergencia usa logaritmos naturales. Hay que
+ajustar y evaluar en segmentos distintos. Si el modelo asigna probabilidad
+cero a un suceso observado en la prueba, la pérdida logarítmica es infinita.
+Documentemos estos fallos de soporte y cualquier suavizado aplicado.
+
+\subsection{Dos pruebas superadas y una predicción de supervivencia errónea}
+Generemos bloques independientes de cuatro signos. Los tres primeros se eligen
+de forma independiente, con igual probabilidad para ambos signos. El cuarto es
+su producto. Para obtener una secuencia estacionaria sorteamos una sola vez,
+con igual probabilidad, una de las cuatro fases posibles. Tres muestras
+distintas cualesquiera son independientes, pues toda terna de un bloque tiene
+distribución uniforme. Por tanto, $R_{t_m}=0$ y $D_{\rm CK}(n)=0$ para todo
+par de enteros positivos $m,n$ bajo la ley exacta de un paso, que predice
+ambos signos con igual probabilidad en cada paso.
+
+Una ventana de cuatro observaciones coincide con un bloque completo con
+probabilidad $1/4$. En ese caso, la probabilidad de cuatro signos positivos es
+$1/8$. En los demás casos la ventana abarca dos bloques independientes y la
+probabilidad es $1/16$. Así, partiendo del signo positivo,
+\[
+ \Prob(X_1=X_2=X_3=+\mid X_0=+)
+ =2\left(\tfrac14\cdot\tfrac18+\tfrac34\cdot\tfrac1{16}\right)
+ =\tfrac5{32},\qquad \text{predicción del modelo}=\tfrac18 .
+\]
+El apéndice~\ref{sec:checkmemory} enumera las ventanas. Debemos validar
+directamente el observable de interés, incluida la supervivencia o la primera
+llegada cuando de ellas dependa la conclusión física.
+
+\clearpage
+\studyPart{II}{Metaestabilidad}{Metaestabilidad, fronteras de las cuencas y
+tiempo físico}
+\section{Dos cuencas en un paisaje plano}\label{sec:basin}
+
+En el grafo de la figura~\ref{fig:opening} llamamos $A=\{1,2\}$ y $B=\{3,4\}$
+a los dos pares. En cada paso elegimos el par actual con probabilidad
+$1-\epsilon$ y el otro con probabilidad $\epsilon$. Dentro del par elegido,
+ambos estados son equiprobables. Fijemos $\epsilon=10^{-3}$. En el orden
+$1,2,3,4$, la ley de transición es
+\begin{equation}
+ T=\frac{1}{2000}
+ \begin{pmatrix}
+ 999&999&1&1\\
+ 999&999&1&1\\
+ 1&1&999&999\\
+ 1&1&999&999
+ \end{pmatrix},
+ \qquad
+ \pi=\tfrac14(1,1,1,1).
+ \label{eq:four}
+\end{equation}
+
+Cada enlace entre estados distintos tiene la misma probabilidad que su
+inverso. Las cuatro energías libres coinciden. La desigualdad estricta de SSD
+impide elegir enlace alguno. Sin embargo, en un solo paso el sistema olvida de
+qué microestado del par partió. El recuerdo del par inicial dura cientos de
+pasos.
+
+\subsection{Mezcla, primera salida y relajación de las poblaciones}
+Desde cualquier punto de $A$, sea $H_B$ el número de pasos hasta la primera
+visita a $B$. Antes de esa visita, la probabilidad de cruzar en cada paso es
+$\epsilon$. Por tanto,
+\begin{equation}
+ \Prob(H_B>n)=(1-\epsilon)^n,\qquad
+ \Exp[H_B]\,\dt=\frac{\dt}{\epsilon}=1000\,\dt .
+\end{equation}
+Una trayectoria puede cruzar y volver. Estar en $A$ en el paso $n$ y haber
+permanecido allí todo el tiempo tienen probabilidades distintas. La
+recurrencia de dos estados da
+\begin{equation}
+ \Prob(X_n\in A\mid X_0\in A)=\frac{1+(1-2\epsilon)^n}{2},
+ \qquad t_{\rm rel}=\frac{-\dt}{\log(1-2\epsilon)}
+ \simeq499.5\,\dt .
+ \label{eq:rel}
+\end{equation}
+Incluso en este ejemplo tan simétrico difieren el tiempo de equilibrio
+interno, el tiempo medio de primera salida y el tiempo de relajación de las
+poblaciones. La duración de un cruce completado sería un cuarto observable.
+
+\subsection{Definición operativa de metaestabilidad}
+Una región $A$ es metaestable si las trayectorias que permanecen en ella
+olvidan la condición inicial mucho antes de un escape típico. En una cadena de
+Markov finita, supongamos que la matriz restringida a $A$ es irreducible y
+aperiódica y permite escapar. Al condicionar a la supervivencia se alcanza una
+ley cuasiestacionaria $\nu_A$. Partiendo de ella, el tiempo de salida tiene
+distribución geométrica. Comprobar que se llega pronto a este régimen es una
+prueba física fundamental~\cite{darroch,bianchi}.
+
+\note{Ventana de resolución}{Buscamos un intervalo donde $\displaystyle t_{\rm
+mix\mid survival}(A)\ll \tobs\ll \Exp_{\nu_A}[H_{A^c}]\,\dt$. A esta
+resolución el sistema ya exploró el interior y rara vez salió. Para cada
+cuenca propuesta indiquemos el grado de separación, la distribución inicial y
+la incertidumbre en ambos tiempos.}
+
+Un perfil plano puede ocultar cuellos de botella cinéticos. A la inversa, el
+intercambio entre varios máximos de población puede ser demasiado rápido para
+distinguirlos a la resolución solicitada.
+
+\clearpage
+\section{¿Desde cuándo medimos el escape?}\label{sec:clocks}
+
+Consideremos una secuencia estacionaria y ergódica con $0<\pi_A<1$ y
+frecuencia positiva de salidas de $A$. Usamos su ley condicional real a un
+paso $p_{ij}$ y escribimos $q_A(1)=\Prob(X_1\in A\mid X_0\in A)$. La
+observación inicial determina qué duración mide el experimento.
+
+\subsection{Desde la entrada}
+Un episodio empieza cuando $X_{k-1}\notin A$ y $X_k\in A$. Su duración $D_A$
+cuenta las observaciones consecutivas en $A$, incluida la entrada. Cada
+episodio aporta $D_A$ observaciones dentro y una salida. Al dividir la
+ocupación estacionaria entre la frecuencia de salidas por paso resulta
+\begin{equation}
+ \boxed{\displaystyle
+ t_{\rm res}=\dt\,\Exp_{\rm entry}D_A
+ =\dt\,\frac{\pi_A}{\sum_{i\in A,\,j\notin A}\pi_i p_{ij}}
+ =\frac{\dt}{1-q_A(1)} .}
+ \label{eq:residence}
+\end{equation}
+Recuperamos así la expresión del tiempo de espera de la tabla~1
+de~\cite{prada}. El argumento requiere estacionariedad y la convención de
+muestreo indicada. La secuencia de grupos puede tener memoria. El denominador
+cuenta todas las salidas observadas, incluidos los recruces rápidos. A un
+retardo de $n$ pasos, el cociente se refiere al muestreo cada $n\dt$ y puede
+omitir salidas visibles en el muestreo original.
+
+\subsection{Desde una observación interior elegida al azar}
+Es más probable muestrear episodios largos. En uno de $d$ observaciones, las
+posibles esperas hasta la primera observación exterior son $d,d-1,\ldots,1$.
+Al sumarlas se obtiene
+\begin{equation}
+ t_{\rm rem}=\dt\,\Exp[H_{A^c}\mid X_0\in A]
+ =\dt\,\frac{\Exp_{\rm entry}[D_A(D_A+1)]}{2\Exp_{\rm entry}D_A}.
+ \label{eq:residual}
+\end{equation}
+Aquí $H_{A^c}$ cuenta los pasos hasta la primera salida observada. Para que la
+media residual sea finita se necesita un segundo momento finito. Si las
+duraciones son geométricas, las dos medias coinciden. Para una duración fija
+$d>1$, la media residual es menor. Ordenarlas en general exige hipótesis
+adicionales.
+
+\subsection{Tras condicionar a una supervivencia prolongada}
+En un modelo de Markov, $K_A=(p_{ij})_{i,j\in A}$ conserva las probabilidades
+originales de sus filas. La masa que sale de $A$ desaparece. Si la restricción
+es irreducible, se puede escapar y $0<\lambda_A<1$, se tiene
+\begin{equation}
+ \nu_A K_A=\lambda_A\nu_A,\qquad
+ \Prob_{\nu_A}(H_{A^c}>n)=\lambda_A^n,\qquad
+ t_{\rm qs}=\frac{\dt}{1-\lambda_A}.
+ \label{eq:qsd}
+\end{equation}
+El vector propio izquierdo positivo y normalizado $\nu_A$ describe a los
+supervivientes~\cite{darroch,aldous}. Una pequeña trampa en una región amplia
+puede generar una cola larga. Antes de atribuir esa vida media a toda la
+región conviene medir la relajación desde varios puntos interiores.
+
+\clearpage
+\continued{sec:ordering}{Tres tiempos para un mismo conjunto de nodos}
+
+Consideremos el siguiente paseo reversible de población uniforme. Tomemos
+$A=\{1,2\}$ y dejemos el tercer nodo fuera.
+\begin{equation}
+ T=\frac1{100}
+ \begin{pmatrix}98&1&1\\1&50&49\\1&49&50\end{pmatrix},\qquad
+ K_A=\frac1{100}\begin{pmatrix}98&1\\1&50\end{pmatrix}.
+ \label{eq:threeclocks}
+\end{equation}
+Casi todas las entradas pasan por el nodo 2, del que a menudo se sale en el
+paso siguiente. Las trayectorias que sobreviven mucho tiempo se concentran en
+el nodo 1. Sea $v_i$ el número esperado de pasos hasta salir desde $i$. Al
+condicionar al primer paso obtenemos $v=\one+K_Av$ y, por tanto,
+$v=(5100,300)^{\mathsf T}/99$.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}llr@{}}
+\toprule
+\shead{Inicio} & \shead{Distribución en $A$} & \shead{Media en pasos}\\
+\midrule
+Entrada & $(0.02,0.98)$ & $4.00$\\
+Observación interior & $(0.5,0.5)$ & $27.27$\\
+Cuasiestacionariedad & $\nu_A$ con $\lambda_A=0.98020824\ldots$ & $50.53$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+Por ejemplo, $q_A(1)=(0.99+0.51)/2=0.75$. La ley de entrada es el flujo
+entrante normalizado desde el nodo 3. Al multiplicarla por $v$ se verifica la
+ec.~\eqref{eq:residence}. El apéndice~\ref{sec:checktimes} reproduce las tres
+medias y acota la última recorriendo los enlaces.
+
+\subsection{Por qué la reversibilidad ordena las medias}
+En una cadena finita reversible con $K_A$ irreducible y escape posible, $K_A$
+es autoadjunta para el producto interno ponderado por $\pi(\cdot\mid A)$.
+Descomponemos el vector constante de norma uno $\one$ en una base ortonormal
+de vectores propios. Sean $w_j$ los cuadrados de sus coeficientes y $\theta_j$
+los valores propios correspondientes. Entonces $\sum_jw_j=1$ y
+\[
+ q_A(1)=\langle\one,K_A\one\rangle=\sum_j w_j\theta_j,\qquad
+ \frac{t_{\rm rem}}{\dt}=
+ \langle\one,(I-K_A)^{-1}\one\rangle=\sum_j\frac{w_j}{1-\theta_j}.
+\]
+La función $x\mapsto(1-x)^{-1}$ es convexa y creciente para $x<1$. La
+desigualdad de Jensen y la cota $\theta_j\le\lambda_A$ implican
+\begin{equation}
+ \boxed{t_{\rm res}\le t_{\rm rem}\le t_{\rm qs}.}
+ \label{eq:order}
+\end{equation}
+La cota superior también se deduce de la caracterización variacional de Aldous
+y Fill~\cite{aldous}. Si la probabilidad de escapar en un paso es constante en
+todo $A$, las tres medias coinciden, como en la ec.~\eqref{eq:four}.
+
+\note{Segmentos finitos}{Una trayectoria que empieza dentro de $A$ puede estar
+a mitad de un episodio. Si termina en $A$, el tiempo de salida queda
+censurado. Conservemos ambas marcas. Elegir solo episodios completos favorece
+los cortos. Una interrupción o un reinicio no acreditan una salida.}
+
+\clearpage
+\section{Cotas de escape al recorrer los enlaces}\label{sec:survive}
+
+Para una región $A$ y una ley de Markov ajustada a un paso, propagamos la
+probabilidad de supervivencia desde cada origen posible. Bastan dos vectores.
+El superíndice cuenta los pasos y distingue la supervivencia del total de
+salidas observadas $s_i$.
+\begin{equation}
+ s_i^{(0)}=1,\qquad
+ s_i^{(n+1)}=\sum_{j\in A}p_{ij}s_j^{(n)},\qquad
+ s_i^{(n)}=\Prob_i(H_{A^c}>n).
+ \label{eq:survivalwalk}
+\end{equation}
+Al convertir los conteos en $p_{ij}$ se usa el total de salidas, incluidos los
+bucles sobre el propio nodo. Si renormalizáramos los enlaces internos para que
+sumasen uno, toda probabilidad de supervivencia valdría uno.
+
+\subsection{Un criterio de parada en unidades de tiempo}
+Para un vector positivo $s^{(n)}$, sean $\ell_n$ y $u_n$ el mínimo y el máximo
+de los cocientes $s_i^{(n+1)}/s_i^{(n)}$. Las cotas de Collatz--Wielandt dan
+\begin{equation}
+ \ell_n\le\lambda_A\le u_n,\qquad
+ \boxed{\frac{\dt}{1-\ell_n}\le t_{\rm qs}\le\frac{\dt}{1-u_n}} .
+ \label{eq:survbounds}
+\end{equation}
+Basta multiplicar $\ell_n s^{(n)}\le K_A s^{(n)}\le u_n s^{(n)}$ por $\nu_A$ y
+usar la ec.~\eqref{eq:qsd}. Si $K_A$ es primitiva, es decir, si alguna
+potencia es estrictamente positiva, los cocientes convergen a la raíz de
+Perron~\cite{perron}. El argumento también vale sin reversibilidad. Si
+$u_n=1$, la cota temporal superior sigue siendo infinita.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{.89\linewidth}{@{\extracolsep{\fill}}rrr@{}}
+\toprule
+\shead{Índice $n$} & \shead{Cota inferior en pasos} & \shead{Cota superior en
+pasos}\\
+\midrule
+0  & 2.0408 & 100.0000\\
+4  & 2.6081 & 52.2404\\
+12 & 37.6948 & 50.5337\\
+20 & 50.4465 & 50.5262\\
+30 & 50.5259 & 50.5261\\
+\bottomrule
+\end{tabular*}
+\end{center}
+Las cotas de la ec.~\eqref{eq:threeclocks} se han redondeado hacia fuera.
+Detenemos el cálculo cuando la anchura del intervalo basta para responder a la
+pregunta o cuando el intervalo queda por entero por encima o por debajo de la
+vida media que se contrasta. Reescalar todo el vector tras calcular los
+cocientes evita el subdesbordamiento numérico. Para recuperar la supervivencia
+absoluta hay que registrar el factor acumulado.
+
+\subsection{Límites computacionales y físicos}
+Cada pasada recorre las salidas de los nodos de $A$ y usa $O(|A|)$ de memoria
+adicional a la de adyacencia y pertenencia. Conviene detectar convergencia
+lenta, reducibilidad, supervivencia nula y filas sin datos. A veces el
+intervalo queda sin resolver. Las cotas son numéricas y se refieren a una ley
+de transición dada. El error de muestreo y el sesgo del modelo deben evaluarse
+por separado con datos de supervivencia independientes.
+
+\clearpage
+\section{¿Puede ser única una cuenca?}\label{sec:unique}
+
+Un mínimo local depende de cómo se ordenen las celdas. Una cuenca de atracción
+determinista describe el destino asintótico de un flujo. En un sistema
+estocástico finito e irreducible, todo conjunto no vacío acaba visitándose con
+probabilidad uno. La información que buscamos reside en el orden y los tiempos
+de las visitas.
+
+\subsection{Un estado de frontera que la simetría deja sin asignar}
+Sean $A,B$ dos estados de vida larga conectados por un estado fugaz $s$. En
+cada paso, desde cualquiera de los extremos se pasa a $s$ con probabilidad
+$\delta=10^{-3}$ o se permanece en el extremo. Desde $s$ se llega a cualquiera
+de los dos extremos con igual probabilidad.
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,font=\small]
+ \node[sink,minimum size=9mm] (a) at (-4.1,0) {$A$};
+ \node[vertex,minimum size=9mm] (s) at (0,0) {$s$};
+ \node[sink,minimum size=9mm] (b) at (4.1,0) {$B$};
+ \draw[arrow] (a.24) -- node[above] {$\delta$} (s.156);
+ \draw[arrow] (b.156) -- node[above] {$\delta$} (s.24);
+ \draw[arrow,rust] (s.204) -- node[below] {$1/2$} (a.336);
+ \draw[arrow,rust] (s.336) -- node[below] {$1/2$} (b.204);
+\end{tikzpicture}
+\end{center}
+\figtext{fig:bridge}{Los extremos tienen la misma probabilidad de permanencia
+$1-\delta$, omitida en el dibujo. Intercambiar sus etiquetas deja intacta la
+dinámica.}
+
+Incluso con datos infinitos, el destino desde $s$ es incierto. Asignar este
+estado de forma permanente a un lado rompe la simetría. Un desempate
+determinista facilita la reproducibilidad. Aquí no hay una preferencia física
+que recuperar. El tiempo medio para salir de $A$ es $\dt/\delta$. El tiempo
+medio $t_{AB}$ para alcanzar $B$ desde $A$ satisface
+\[
+ t_{AB}=\frac{\dt}{\delta}+\dt+\tfrac12 t_{AB}
+ \quad\Longrightarrow\quad t_{AB}=2(\delta^{-1}+1)\dt.
+\]
+La mitad de las excursiones regresa. Desplazar en un solo vértice la frontera
+donde detenemos el recorrido cambia la pregunta.
+
+\subsection{Lejos del equilibrio importa la dirección}
+En un anillo de cuatro estados, cada paso avanza en sentido horario con
+probabilidad $0.9$ o permanece en el mismo estado. La ley estacionaria es
+uniforme. Todo enlace hacia delante cumple la desigualdad de SSD de la
+sección~\ref{sec:ssd}, de modo que seguirla produce un ciclo. Una corriente
+estacionaria $J_{ij}=\pi_i p_{ij}-\pi_jp_{ji}$ puede favorecer una dirección
+sin que exista un orden de descenso basado en las poblaciones.
+
+Para una cadena estacionaria con $\pi_i$ positiva, la ley de transición al
+invertir el tiempo es $p^*_{ij}=\pi_jp_{ji}/\pi_i$. Las primeras llegadas bajo
+$p$ predicen el próximo núcleo. Bajo $p^*$ identifican el último núcleo
+visitado. Si los objetivos son extremos opuestos del anillo, ambas respuestas
+difieren en los dos estados intermedios. En modelos reversibles las leyes
+coinciden~\cite{tpt,landim}.
+
+\note{Un límite a la unicidad}{Incluso con una ley de transición conocida y un
+tiempo de observación fijo puede haber varias asignaciones de frontera igual
+de plausibles. Indiquemos qué se puede identificar, qué destinos quedan
+ambiguos y en qué dirección temporal se condiciona.}
+
+\clearpage
+\section{El núcleo, su cuenca y la frontera}\label{sec:boundary}
+
+Para describir la figura~\ref{fig:bridge} distinguimos cuatro objetos. Cada
+uno responde a una pregunta experimental distinta.
+
+\shead{Núcleo metaestable.} Proponemos como destino un conjunto interior
+recurrente $C_a$. Elegimos núcleos disjuntos, en este caso $\{A\}$ y $\{B\}$.
+La elección es provisional hasta comprobar la cinética interna y los
+intercambios.
+
+\shead{Pertenencia probabilística.} Para cada origen $i$, las componentes
+$h_i^{(a)}$ dan la probabilidad de alcanzar cada núcleo antes que los demás.
+Para $s$ el vector es $(1/2,1/2)$. Estas probabilidades reflejan la
+variabilidad de las trayectorias futuras. La incertidumbre de estimación se
+comunica por separado.
+
+\shead{Cuenca de atracción.} A una resolución dada, asociamos cada estado al
+núcleo que con mayor probabilidad visitará a continuación, si los datos
+respaldan esa preferencia. Para contar, una asignación determinista $g$ puede
+extender la clasificación a todos los estados. Documentemos la convención
+elegida para empates y preferencias débiles. Es una de las posibles
+representaciones de la dinámica.
+
+\shead{Región de transición.} Conviene distinguir los estados con varios
+destinos en competencia. Aquí la región contiene a $s$. Durante un cruce puede
+ser útil mantener la etiqueta del último núcleo hasta alcanzar otro, como en
+los modelos de hitos~\cite{guarnera}. Esta etiqueta depende de la historia y
+puede cambiar entre visitas al mismo nodo. Para obtenerla hace falta conservar
+el orden de la trayectoria.
+
+\subsection{Cuando una entrada falla la prueba del interior}
+Asignemos $s$ a la izquierda. La región a evaluar es $U=\{A,s\}$. Desde $s$,
+la mitad de las veces se llega a $B$ en el siguiente paso. Por tanto, toda
+prueba del peor caso que incluya ese origen cumple
+\[
+ \max_{i\in U}\Prob_i(H_{U^c}\le n)\ge\tfrac12\quad(n\ge1),
+ \qquad \Exp_A H_B=2002 .
+\]
+Asignar $s$ a la derecha solo traslada el problema. Al cabo de 30 pasos, las
+probabilidades de salida desde $A$ y $s$ son $0.0144$ y $0.5069$,
+respectivamente. Se obtienen al iterar la ec.~\eqref{eq:survivalwalk} con las
+filas $(1-\delta,\delta)$ y $(1/2,0)$. Exigir que toda entrada se comporte
+como un interior equilibrado equivale a evaluar la población equivocada.
+
+\note{Dos experimentos complementarios}{Desde distintos orígenes interiores
+medimos la mezcla y el escape de una región dada. Desde las entradas y la
+frontera medimos el compromiso con cada destino, el retorno al núcleo previo y
+el tiempo hasta el siguiente. Indiquemos la población y el flujo de la región
+en disputa y repitamos el análisis con otras asignaciones. Estudiar solo un
+núcleo pequeño no demuestra que toda la cuenca se haya mezclado.}
+
+\clearpage
+\studyPart{III}{Descubrimiento}{Principios para descubrir cuencas}
+\section{¿Qué camino sigue la relajación?}\label{sec:action}
+
+\subsection{De la mecánica a la dinámica estocástica}
+El principio de acción estacionaria de la mecánica sugiere una pregunta.
+¿Existe un funcional que identifique un camino probable desde un punto dado
+hasta un atractor? Onsager y Machlup describieron las fluctuaciones en
+términos de caminos~\cite{onsager}. En el límite de ruido débil, la teoría de
+Freidlin--Wentzell da una respuesta precisa~\cite{cameronnotes}.
+
+Tomemos como ejemplo la difusión $dX_t=b(X_t)\,dt+\sqrt{2\eta}\,dW_t$ con
+ruido aditivo isótropo. El funcional de tasa de un camino absolutamente
+continuo $\phi$ es
+\begin{equation}
+ I_{[0,t]}[\phi]=\frac14\int_0^t
+       \|\dot\phi(s)-b(\phi(s))\|^2\,ds .
+ \label{eq:fw}
+\end{equation}
+En el límite de ruido débil, este funcional determina el factor exponencial
+dominante $\exp(-I/\eta)$ de la probabilidad de seguir un tubo estrecho en
+torno al camino. La relajación determinista $\dot\phi=b(\phi)$ tiene coste
+cero. Forzar un escape puede exigir una acción positiva. Minimizar sobre
+duraciones y caminos define el cuasipotencial respecto a un atractor $A$,
+\[
+ V_A(x)=\inf_{t>0}\;\inf_{\phi(0)\in A,\,\phi(t)=x} I_{[0,t]}[\phi].
+\]
+La formulación admite también derivas que no son gradientes. Con ruido finito
+el funcional de Onsager--Machlup puede incluir términos adicionales. Inferir
+la deriva, el modelo de ruido y la escala de ruido débil a partir de conteos a
+un único retardo exige más hipótesis.
+
+\subsection{La probabilidad exacta de un camino discreto}
+En una cadena de Markov que parte de $i_0$, el logaritmo negativo de la
+probabilidad de una secuencia concreta $\gamma=(i_0,\ldots,i_n)$ es
+\begin{equation}
+ -\log\Prob_{i_0}(\gamma)=
+ -\sum_{m=0}^{n-1}\log p_{i_m i_{m+1}}.
+ \label{eq:path}
+\end{equation}
+Con destino fijado y tiempo de llegada libre, el algoritmo de Dijkstra halla
+un camino de primera llegada de máxima probabilidad usando los costes no
+negativos $-\log p_{ij}$. Fijar la duración exige una restricción temporal. En
+ambos problemas hace falta un destino. Cambiar el retardo o eliminar las
+esperas puede alterar el orden de preferencia. Elegir el paso más probable en
+cada nodo no garantiza que el camino completo sea el más probable.
+
+\subsection{La multiplicidad de caminos que se pierde}
+Consideremos historias de primera llegada mutuamente excluyentes. Una sola
+ruta a $A$ tiene probabilidad $0.4$. Cien rutas a $B$ tienen probabilidad
+$0.006$ cada una. La ruta individual más probable lleva a $A$. La probabilidad
+de relajarse hacia $B$ es $0.6$. En general, si $\Gamma_B$ reúne las historias
+que llegan primero a $B$, entonces
+\[
+ -\log\Prob_i(\Gamma_B)
+ =-\log\sum_{\gamma\in\Gamma_B}\exp[-\mathcal S(\gamma)],
+ \qquad \mathcal S(\gamma)=-\log\Prob_i(\gamma).
+\]
+La suma conserva el peso estadístico de las rutas paralelas. Por eso un camino
+representativo puede aclarar el mecanismo y aun así llevarnos a identificar
+mal el destino preferente~\cite{flows}.
+
+\clearpage
+\section{¿Qué destino es más probable?}\label{sec:committor}
+
+\subsection{La primera llegada como criterio de parada}
+Para dos núcleos disjuntos $A,B$, sea $H_D=\inf\{n\geq0:X_n\in D\}$ y
+supongamos que se alcanza $A\cup B$ casi seguramente. Nos detenemos en la
+primera llegada. El \emph{committor} hacia delante $h_i$ es la probabilidad de
+compromiso con $B$, es decir, de llegar primero a ese núcleo. Al condicionar
+al primer paso obtenemos~\cite{tpt}
+\begin{equation}
+ h_i=\Prob_i(H_B<H_A),\qquad
+ h|_A=0,\quad h|_B=1,\quad
+ h_i=\sum_j p_{ij} h_j\quad(i\notin A\cup B).
+ \label{eq:h}
+\end{equation}
+Para varios núcleos $C_a$ usamos $h_i^{(a)}=\Prob_i(X_{H_C}\in C_a)$, donde
+$C=\bigcup_a C_a$. Las probabilidades suman uno. Una asignación determinista
+puede elegir la componente mayor. Si las probabilidades son $(0.50,0.50)$, el
+destino es intrínsecamente ambiguo. Podemos resolver las ecuaciones por
+iteración sobre el grafo disperso o estimar las probabilidades con paseos que
+se detienen al llegar.
+
+\subsection{Máximo calibre y trayectorias condicionadas}
+En un conjunto finito de caminos con referencia uniforme, el principio de
+máximo calibre (\emph{Maximum Caliber}) maximiza $\mathcal C[Q]=-\sum_\gamma
+Q(\gamma)\log Q(\gamma)$ bajo restricciones dinámicas~\cite{presse,dixit}. Si
+tomamos como referencia la ley de caminos $\mathcal P_i$ de la cadena,
+minimizar la entropía relativa conecta el principio con la probabilidad de
+compromiso. Sean $E=\{H_B<H_A\}$ y $h_i>0$. Para toda ley de caminos $Q$ con
+soporte en $E$,
+\begin{equation}
+ D_{\rm KL}(Q\Vert\mathcal P_i)
+ =D_{\rm KL}(Q\Vert\mathcal P_i(\cdot\mid E))-\log h_i .
+\end{equation}
+El mínimo es $-\log h_i$ y lo alcanza la ley condicionada de los caminos.
+Antes de la llegada, sus transiciones siguen la transformación de Doob
+\[
+ p^{(B)}_{ij}=p_{ij}\frac{h_j}{h_i}\qquad(0<h_i,\ i\notin A\cup B).
+\]
+Así podemos generar caminos condicionados a alcanzar el núcleo preferido. Gao,
+Liu y Tse desarrollan la conexión con el control óptimo para procesos de
+saltos de Markov~\cite{gao}. Aún debemos especificar los conjuntos de destino.
+
+\subsection{Un principio variacional sobre los enlaces}
+En un modelo reversible, las conductancias $c_{ij}=\pi_i p_{ij}=c_{ji}$
+convierten el grafo en una red eléctrica. En un grafo conexo con pesos
+estacionarios positivos, la probabilidad de compromiso es el único minimizador
+de la energía de Dirichlet para los valores de frontera
+dados~\cite{dirichlet,tpt},
+\begin{equation}
+ \operatorname{cap}(A,B)=
+ \min_{f|_A=0,\,f|_B=1}\,
+ \frac12\sum_{i,j}c_{ij}(f_i-f_j)^2 .
+ \label{eq:dir}
+\end{equation}
+Al variar cualquier $f_i$ interior recuperamos la ec.~\eqref{eq:h}. El mínimo
+es la conductancia efectiva entre los núcleos, en unidades de probabilidad
+estacionaria por paso. Restringir $f$ a valores binarios da el corte mínimo,
+que acota la capacidad por arriba. Para dos conductancias iguales $c$ en serie
+se obtienen $c/2$ y $c$, respectivamente. Sin balance detallado sigue siendo
+válida la ecuación de llegada hacia delante, pero esta energía simétrica suele
+resolver otro problema.
+
+\clearpage
+\section{¿Qué barrera determina la resolución?}\label{sec:barriers}
+
+Varias construcciones sobre grafos asignan una altura o un coste a la
+separación entre regiones. Para compararlas fijamos dos núcleos disjuntos
+$A,B$ y especificamos el ensamble. En las tres primeras suponemos equilibrio,
+pesos estacionarios positivos y balance detallado.
+
+\subsection{Energías libres de las celdas y desconectividad}
+Activamos las celdas del grafo en orden creciente de energía libre $F_i$. El
+primer nivel al que un camino conecta ambos núcleos es la altura de
+comunicación
+\[
+ H_F(A,B)=\min_{\gamma:A\to B}\ \max_{i\in\gamma} F_i .
+\]
+Para medir la barrera desde la celda más baja de $A$ restamos $\min_{i\in A}
+F_i$. La jerarquía de nodos de~\cite{prada} registra estas fusiones. En el
+paisaje de cuatro estados la altura sobre ambos mínimos es cero. Agrupar
+muchas celdas cambia su peso estadístico. Comparar perfiles entre mallas
+exige, por tanto, una medida de referencia coherente.
+
+\subsection{Flujo de corte y capacidad eléctrica}
+Con $c_{ij}=\pi_i p_{ij}$ minimizamos el flujo estacionario en un sentido a
+través de un corte que separe los núcleos,
+\[
+ C_{\rm cut}(A,B)=\min_{A\subseteq U\subseteq V\setminus B}
+                  \sum_{i\in U,\,j\notin U} c_{ij}.
+\]
+Krivov y Karplus usan estadísticas de corte para construir grafos de
+desconectividad y perfiles de energía libre que conservan
+barreras~\cite{krivov04,krivov06}. El corte mínimo libre y el perfil con una
+población fijada a un lado responden a preguntas distintas. Para convertir el
+flujo en altura logarítmica debemos indicar el flujo de referencia y el
+retardo.
+
+La minimización sobre valores continuos de la ec.~\eqref{eq:dir} tiene en
+cuenta los retornos a lo largo del camino. Con la misma
+normalización~\cite{bovier},
+\[
+ \operatorname{cap}(A,B)
+ =\sum_{i\in A}\pi_i\,\Prob_i(H_B<H_A^+)\le C_{\rm cut}(A,B),
+ \qquad H_A^+=\inf\{n\ge1:X_n\in A\}.
+\]
+Permanecer en el estado cuenta como retorno inmediato. Los enlaces en serie
+reducen la capacidad y los canales paralelos suman conductancias. Para los dos
+pares que agotan el espacio de la ec.~\eqref{eq:four}, ambos flujos valen
+$\epsilon/2$ por paso. El cociente
+$\dt\,\pi(A)/\operatorname{cap}(A,B)=\dt/\epsilon$ da el tiempo medio de
+salida porque todos los estados de $A$ tienen la misma probabilidad de escapar
+en el siguiente paso. En general, para predecir la primera llegada se necesita
+una ley inicial y un tratamiento de los recruces.
+
+\subsection{Cuasipotencial y energía libre de activación}
+El cuasipotencial de la sección~\ref{sec:action} mide el coste de una
+fluctuación con ruido débil respecto de un atractor, incluso en sistemas
+forzados. Un modelo de activación térmica relaciona un tiempo medido con
+$\Delta F^\ddagger$ mediante $t_{A\to B}\simeq t_0\exp[\Delta F^\ddagger_{A\to
+B}/(\kb T_{\rm bath})]$. Si el modelo está justificado, es útil reagrupar por
+umbrales de activación~\cite{wales}. La difusión y los recruces afectan al
+prefactor $t_0$. Conviene comunicar el tiempo directamente salvo que se cuente
+con un modelo de barrera calibrado para convertirlo.
+
+\clearpage
+\section{¿Cómo sugiere núcleos el grafo?}\label{sec:methods}
+
+Una vez elegidos los destinos, la probabilidad de compromiso permite asignar
+un microestado. Elegir los destinos plantea otro problema de inferencia.
+Varios enfoques ofrecen pruebas complementarias para un sucesor de SSD.
+
+\subsection{Probabilidades de retorno y centros cinéticos}
+Guarnera y Vanden-Eijnden~\cite{guarnera} registran las visitas a una serie de
+hitos provisionales. Sea $\Gamma_{ij}$ la probabilidad de alcanzar el hito $j$
+antes de regresar a $i$, dado que se acaba de visitar $i$. Solo se cuenta el
+regreso si se ha visitado otro hito. Una heurística de búsqueda sigue
+$j^*(i)=\arg\max_{j\ne i}\Gamma_{ij}$. Como SSD, asigna a cada estado un
+destino preferente. Al ordenarlos incluye las excursiones por estados
+intermedios.
+
+Para un conjunto de destinos candidato $M$, su índice de metaestabilidad es
+\[
+ \rho(M)=
+ \frac{\max_{i\in M}\max_{j\in M\setminus\{i\}}\Gamma_{ij}}
+      {\min_{i\notin M}\max_{j\in M}\Gamma_{ij}} .
+\]
+Un valor bajo favorece destinos fáciles de alcanzar desde fuera y con poca
+probabilidad de visitar otro destino antes de regresar. Varios tamaños de $M$
+pueden ser plausibles. Si se dispone de la secuencia de hitos, cabe analizarla
+directamente. En una red grande sería costoso almacenar todos los pares y
+explorar todos los subconjuntos.
+
+\subsection{Contracción de ciclos y transiciones raras}
+Gan y Cameron~\cite{gan} construyen una jerarquía de escalas temporales
+críticas a partir de las transiciones dominantes, la contracción de ciclos y
+la actualización de los costes de escape. Relacionan los grafos $W$ óptimos y
+los espectros en regímenes de tasas exponencialmente pequeñas, como
+$k_{ij}=a_{ij}\exp(-U_{ij}/\eta)$. Su análisis abarca también dinámicas
+irreversibles. Cameron obtiene un resultado afín para paisajes energéticos
+mediante árboles de expansión mínima~\cite{mst}. Para aplicar esta
+aproximación asintótica a un solo grafo de conteos a temperatura finita, hay
+que justificar la ley de escala supuesta.
+
+\subsection{La evolución del grafo}
+La ecuación (7) y las figuras 2B y 5 del artículo de SSD~\cite{prada} ya
+varían el tiempo de observación aplicando SSD a $S(\dt)^m$. En un modelo de
+Markov esto equivale a propagar hasta $m\dt$. Okushima y
+colaboradores~\cite{oku} relacionan las reorganizaciones del grafo de
+transiciones más probables con modos lentos de relajación. También podemos
+partir de una partición propuesta y medir cuánta memoria de sus etiquetas
+queda a ese retardo. Las secciones~\ref{sec:mpp} a~\ref{sec:compression}
+desarrollan esta segunda pregunta.
+
+\subsection{Una prueba común para los candidatos}
+Aquí importa la distinción de la sección~\ref{sec:boundary}. Un método puede
+predecir bien el próximo núcleo y situar la frontera en una región de recruces
+rápidos. Para cada conjunto de núcleos, contrastemos las predicciones de
+primera llegada desde la frontera y la relajación de los interiores
+circundantes. Reservemos trayectorias independientes para la comparación. Si
+solo disponemos del grafo, identifiquemos las conclusiones como predicciones
+de su ley de transición.
+
+\clearpage
+\section{De la persistencia local a la metaestabilidad global}\label{sec:mpp}
+
+Supongamos que podemos fusionar dos nodos cualesquiera, sumar sus conteos de
+salida y redirigir las llegadas al nuevo nodo. ¿Qué fusionamos primero? El
+método del camino más probable (\emph{Most Probable Path}, MPP) de Jain y
+Stock~\cite{stock} da una respuesta local. Un enfoque variacional pregunta
+cuánto mejora toda la partición tras un cambio. Cada pregunta conduce a una
+regla distinta.
+
+\subsection{Empezar por la menor probabilidad de retorno}
+Para una partición disjunta $\mathcal B$ de los estados observados, sea
+$\pi_A=\sum_{i\in A}\pi_i>0$. A un retardo fijo $t_n=n\dt$ agregamos la ley
+conjunta estacionaria de la sección~\ref{sec:trajectory},
+\begin{equation}
+ f_{AB}^{(n)}=\sum_{i\in A,\,j\in B}f_{ij}^{(n)},\qquad
+ \bar P^{(n)}_{AB}=\frac{f_{AB}^{(n)}}{\pi_A},\qquad
+ q_A(n)=\bar P^{(n)}_{AA}.
+ \label{eq:aggregate}
+\end{equation}
+La diagonal $q_A(n)$ es la probabilidad de volver a observar $A$ si partimos
+de $A$ según su distribución estacionaria condicional. La variante de MPP
+basada en probabilidades de transición~\cite{mppcode} repite
+\[
+ A=\arg\min_C q_C(n),\qquad
+ B=\arg\max_{D\ne A}\bar P^{(n)}_{AD},\qquad U=A\cup B .
+\]
+Sumamos flujos incidentes y poblaciones. En particular,
+$f_{UU}=f_{AA}+f_{AB}+f_{BA}+f_{BB}$, omitiendo el retardo. Los dos sentidos
+del intercambio interno pasan a ser permanencias. La nueva diagonal es
+$f_{UU}/(\pi_A+\pi_B)$. Con pares empíricos se pondera por las sumas de las
+filas. Recalculamos el orden y registramos los empates. El corte de la
+jerarquía puede depender de un umbral de persistencia y de poblaciones
+mínimas. Al comunicar el número de estados hay que especificar estas
+decisiones.
+
+MPP puede unir estados equipoblados. En la ec.~\eqref{eq:four} cada
+microestado tiene $q_i(1)=0.4995$. Cualquiera que sea el primero, se une a su
+pareja. El par resultante tiene $q_A(1)=0.999$. Tras $1000$ pasos, la
+probabilidad de retorno es $0.568$, aunque solo una fracción $0.368$
+permaneció dentro todo el tiempo. La ec.~\eqref{eq:residence} interpreta
+$q_A(1)$ a partir de episodios desde la entrada al intervalo de muestreo
+elegido. Convertir un umbral de $q_A(n)$ en una vida media cuasiestacionaria
+exige más hipótesis.
+
+\subsection{¿Y si dejamos libre el número de grupos?}
+Con un número fijo de macroestados, maximizar $\operatorname{tr}\bar
+P^{(n)}=\sum_A q_A(n)$ es un criterio de metaestabilidad usado en modelos de
+estados de Markov~\cite{bowman}. Su cota superior crece con el número de
+grupos. En el ejemplo de cuatro estados, los cuatro grupos de un solo nodo y
+los dos pares físicos dan la misma traza $1.998$ a un paso. Ponderar por
+población, $\sum_A\pi_A q_A(n)$, plantea el problema inverso. Unir todo en un
+solo grupo siempre alcanza la cota superior de uno. Necesitamos saber con qué
+frecuencia habría coincidencias por azar.
+
+\note{El umbral depende de la discretización}{Dividamos cada par físico en $m$
+etiquetas intercambiables como en la sección~\ref{sec:refine}. Cada etiqueta
+tiene $q_i(1)=0.999/m$ y su cuenca conserva $q_A(1)=0.999$. Un grupo de $k$
+etiquetas de esa cuenca tiene diagonal $0.999k/m$. La traza es idéntica para
+toda subdivisión que mantenga separadas las dos cuencas físicas.}
+
+\clearpage
+\section{Qué se evaluó ya en el embudo de 2009}\label{sec:mcl}
+
+La ley de transición observada define un paseo aleatorio con intervalo de
+muestreo físico. Conservemos las permanencias medidas y la dirección de cada
+enlace. Elegir vecinos uniformemente, añadir un bucle o introducir un salto de
+teletransporte altera la dinámica. Estas alternativas pueden servir como
+controles.
+
+\subsection{Expansión e inflación}
+El algoritmo \emph{Markov Clustering} (MCL) de van Dongen~\cite{mcl} alterna
+dos operaciones. Con la convención por filas y partiendo de $W=T$, una
+iteración habitual es
+\begin{equation}
+ B=W^2,\qquad W'_{ij}=\frac{B_{ij}^{\,p}}{\sum_k B_{ik}^{\,p}},
+ \qquad p>1 .
+ \label{eq:mcl}
+\end{equation}
+La expansión combina caminos que pasan por nodos intermedios. La inflación
+favorece las entradas mayores de cada fila y aísla progresivamente los grupos.
+La primera expansión propaga dos pasos la cadena original. Tras la inflación,
+las potencias sucesivas propagan una cadena modificada. El exponente $p$
+carece de unidades de tiempo propias. La expansión de un grafo disperso puede
+añadir muchos enlaces. Hay que documentar las reglas de poda y su efecto.
+
+Gfeller, De Los Rios, Caflisch y Rao~\cite{gfeller} aplicaron MCL a redes
+conformacionales. Su figura~4 representa una trayectoria del dipéptido de
+alanina mediante las cuencas y barreras asignadas a las configuraciones
+muestreadas. Allí la agrupación precede a la descripción de la trayectoria. La
+sección~\ref{sec:compression} pregunta qué sucede si el coste de describir la
+trayectoria guía la agrupación.
+
+\subsection{Revisión de la comparación original}
+El suplemento Text S2 del artículo de SSD~\cite{prada} describe once
+comunidades obtenidas en el embudo por optimización voraz de la modularidad.
+La cuenca $a$ se divide en cinco. Los conteos siguientes proceden de su tabla
+S1 para MCL con $p=1.3$. Las columnas se han emparejado con las etiquetas de
+SSD.
+\begin{center}
+\begin{tabular*}{.91\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+\shead{Cuenca SSD} & $a$ & $b$ & $c$ & $d$ & $e$ & $f$ & \shead{Total}\\
+\midrule
+Todos los nodos & 59 & 29 & 54 & 24 & 50 & 25 & 241\\
+En el módulo MCL asociado & 56 & 29 & 54 & 24 & 49 & 25 & 237\\
+\bottomrule
+\end{tabular*}
+\end{center}
+La concordancia del $98.34\%$ da el mismo peso a cada nodo. Desconocemos el
+error cinético de las cuatro discrepancias. Un puente de baja población y
+asignación dudosa podría soportar gran parte del flujo reactivo.
+
+\note{Repetir la comparación a ciegas}{Ocultemos tanto las asignaciones de
+referencia como el número seis. Comparemos las particiones de MCL al variar
+$p$, la jerarquía de MPP y las particiones propuestas a varios retardos
+físicos. Decidamos qué divisiones se sostienen con medidas independientes de
+relajación y escape. Solo entonces comparemos con SSD.}
+
+\clearpage
+\section{Estabilidad a un retardo físico dado}\label{sec:stability}
+
+Sea $Y_k=g(X_k)$ el grupo ocupado en el instante $k$. Dos muestras
+estacionarias independientes coinciden con probabilidad $\sum_A\pi_A^2$. Al
+restar esta referencia de la probabilidad observada de coincidencia obtenemos
+\begin{equation}
+ \boxed{\displaystyle
+ r_n(g)=\Prob(Y_0=Y_n)-\sum_A\pi_A^2
+       =\sum_{A\in\mathcal B}\pi_A[q_A(n)-\pi_A].}
+ \label{eq:lagscore}
+\end{equation}
+Es la suma de las autocovarianzas de los indicadores de grupo. Vale cero para
+la partición en un solo grupo y para toda partición de una secuencia
+independiente a cualquier retardo positivo. Una población pequeña limita la
+contribución de una cuenca aunque persista mucho tiempo. Conviene examinar
+cada cuenca por separado.
+
+\subsection{Relación con el suplemento Text S2}
+Al desarrollar la ec.~\eqref{eq:lagscore} para un paso obtenemos
+\[
+ r_1(g)=\sum_{ij}(\pi_i p_{ij}-\pi_i\pi_j)\one\{g(i)=g(j)\}.
+\]
+Con poblaciones estacionarias y la convención traspuesta de 2009, esta es
+precisamente la ec.~(1) del suplemento Text S2~\cite{prada}. Delvenne,
+Yaliraki y Barahona~\cite{stability} relacionan esta modularidad con la
+estabilidad de Markov (\emph{Markov Stability}). Su definición discreta
+original toma $\min_{0\le k\le n}r_k(g)$ para un paseo markoviano. Aquí damos
+$r_n$ a un retardo dado y examinamos la curva intermedia. Un retorno periódico
+puede producir un valor final alto tras haberse perdido antes la asociación. A
+retardos muy largos, en un sistema con mezcla, todos los valores tienden a
+cero.
+
+\subsection{Efecto de una fusión sobre el grafo}
+Al fusionar los grupos $A$ y $B$ sumamos dos términos cruzados a la
+probabilidad de coincidencia y $2\pi_A\pi_B$ a la referencia. La ganancia
+exacta a $n$ fijo es
+\begin{equation}
+ \boxed{\Delta r_n=f_{AB}^{(n)}+f_{BA}^{(n)}-2\pi_A\pi_B.}
+ \label{eq:gain}
+\end{equation}
+Solo los pares unidos por un flujo positivo a ese retardo pueden dar una
+ganancia positiva. Al contraer un par sumamos los flujos incidentes. Una
+estrategia voraz puede perder el máximo global. Conviene probar otros órdenes,
+divisiones y cambios de grupo de un solo nodo. La ganancia solo detecta la
+parte simétrica del flujo. Para predecir primeras llegadas hay que conservar
+las direcciones.
+
+\note{¿Qué enlaces cuentan?}{Si $n>1$, puede importar un par sin enlace
+directo a un paso. Contemos pares al retardo elegido en segmentos continuos o
+simulemos $n$ pasos según una ley de Markov ajustada. Para una partición fija
+basta acumular coincidencias de etiquetas. Explorar muchas particiones puede
+exigir almacenar un grafo mucho más denso. Ambos cálculos prescinden de la
+diagonalización.}
+
+\clearpage
+\continued{sec:empirical}{Cómo evaluar candidatos con segmentos finitos}
+Para cada retardo contamos los pares $(x_k,x_{k+n})$ con $0\le k\le\ell_r-n$
+en el segmento $r$. Las marginales empíricas $l_A$ y $d_A$ de los conteos
+normalizados de grupos $\hat f$ pueden diferir. Si tomamos muestras
+independientes de esas marginales obtenemos el estimador descriptivo
+\[
+ \hat r_n=\sum_A(\hat f_{AA}-l_A d_A),\qquad
+ \Delta\hat r_n=\hat f_{AB}+\hat f_{BA}-l_A d_B-l_B d_A.
+\]
+Este estimador mide la persistencia estacionaria si los datos representan ese
+ensamble. Una preparación sesgada sigue afectando al resultado. Usemos las
+mismas marginales para estimar la información. Las ventanas solapadas
+comparten observaciones. Conviene remuestrear trayectorias completas o bloques
+largos, respetando los límites de cada segmento, y volver a estimar la
+incertidumbre tras repetir la búsqueda de la partición.
+
+\subsection{Una operación sobre el grafo para cada pregunta}
+Para los mismos conteos a un retardo fijo, consideremos la fusión de los
+grupos $A,B$. Representemos ambos grupos por un nodo $U$. Sus llegadas y
+salidas incluyen todos los enlaces incidentes en cualquiera de los grupos
+originales. Para atribuir un tiempo físico al paseo aleatorio, los conteos
+deben incluir las permanencias.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\small]
+ \node[vertex] (x) at (0,0) {$C$};
+ \node[vertex] (a) at (2.55,.84) {$A$};
+ \node[vertex] (b) at (2.55,-.84) {$B$};
+ \node[vertex] (y) at (5.1,0) {$D$};
+ \draw[arrow] (x) -- node[above,sloped] {$f_{CA}$} (a);
+ \draw[arrow] (x) -- node[below,sloped] {$f_{CB}$} (b);
+ \draw[arrow,rust] (a) to[bend left=26] (b);
+ \draw[arrow,rust] (b) to[bend left=26] (a);
+ \draw[arrow] (a) -- node[above,sloped] {$f_{AD}$} (y);
+ \draw[arrow] (b) -- node[below,sloped] {$f_{BD}$} (y);
+ \node[font=\large] at (6.25,0) {$\Longrightarrow$};
+ \node[vertex] (xx) at (7.45,0) {$C$};
+ \node[sink] (u) at (10.8,0) {$U$};
+ \node[vertex] (yy) at (14.15,0) {$D$};
+ \draw[arrow] (xx) -- node[above] {$f_{CA}{+}f_{CB}$} (u);
+ \draw[arrow] (u) -- node[above] {$f_{AD}{+}f_{BD}$} (yy);
+ \draw[arrow,rust] (u.125) to[out=130,in=50,looseness=4.6]
+ node[above] {$f_{UU}$} (u.55);
+\end{tikzpicture}
+\end{center}
+\figtext{fig:fluxmerge}{Selección de enlaces incidentes al retardo $n$. El
+nuevo bucle suma las cuatro entradas del bloque original $A,B$, incluidos los
+bucles previos. La suma vale también para conteos sin normalizar.}
+
+\shead{MPP.} Elegimos el nodo menos persistente y ordenamos los demás destinos
+por probabilidad condicional.
+
+\shead{Exceso de persistencia.} Bastan los dos flujos entre $A$ y $B$ y sus
+poblaciones para evaluar la ec.~\eqref{eq:gain}. El máximo local puede
+depender del orden de fusión, como muestra la sección~\ref{sec:greedy}.
+
+\shead{Predicción.} Dos nodos con destinos casi idénticos pueden intercambiar
+poco flujo directo. Para medir la información perdida, veamos cómo cambian sus
+distribuciones de llegadas y salidas. En la sección~\ref{sec:infomerge}
+deducimos una actualización local que incluye ambas direcciones.
+
+\clearpage
+\section{¿Qué debe conservar una trayectoria
+comprimida?}\label{sec:compression}
+
+\subsection{Un código breve para un itinerario exacto}
+Rosvall y Bergstrom~\cite{infomap} preguntan cuántos bits por paso hacen falta
+para describir un paseo. En un código de dos niveles, un diccionario
+identifica el módulo al que se entra y cada módulo tiene un diccionario local
+para sus nodos y un símbolo de salida. Reutilizar nombres entre módulos ahorra
+espacio si se sale pocas veces. El decodificador aún puede recuperar los nodos
+visitados.
+
+Para el paseo estacionario al intervalo elegido, sea $a_A=\sum_{B\ne A}f_{AB}$
+la frecuencia de salida de $A$, con $a=\sum_A a_A$ y $b_A=\pi_A+a_A$. En
+régimen estacionario las frecuencias de entrada y salida de cada grupo
+coinciden. La ecuación del mapa de dos niveles, en bits por paso, es
+\[
+ L_{\rm map}(g)=a\,H\big((a_A/a)_A\big)+
+ \sum_A b_A\,H\big((\pi_i/b_A)_{i\in A},\,a_A/b_A\big).
+\]
+Aquí $H$ es la entropía de Shannon en bits. Omitimos los diccionarios sin uso
+y tomamos $0\log_2 0=0$. La tasa depende del código elegido y del paseo
+estacionario. Con muchos segmentos cortos también importa el coste de
+identificar el módulo inicial. Conservemos los pasos de espera física y
+documentemos todo cambio en el paseo.
+
+\subsection{Una descripción breve que preserve la predicción}
+Supongamos que solo conservamos $Y_k=g(X_k)$. Faccin, Schaub y
+Delvenne~\cite{faccin} estudian la información mutua entre estas etiquetas a
+un retardo dado. Para nuestras particiones disjuntas definimos
+\begin{align}
+ I_n(g)&=I(Y_0;Y_n)=
+     \sum_{A,B:\,f_{AB}^{(n)}>0} f_{AB}^{(n)}
+      \log_2\frac{f_{AB}^{(n)}}{\pi_A\pi_B}, \label{eq:autoinfo}\\
+ \mathcal L_n(g)&=I(X_0;X_n)-I_n(g)\ \ge 0 . \label{eq:loss}
+\end{align}
+La desigualdad se deduce de aplicar $g$ a cada extremo. Conservar todas las
+etiquetas da pérdida cero. Conservar una sola minimiza el almacenamiento.
+Interesa averiguar hasta dónde podemos simplificar la representación con una
+pérdida aceptable de información predictiva. El método \emph{state predictive
+information bottleneck} de Wang y colaboradores~\cite{spib} aprende una
+representación a partir de características moleculares. Para el cálculo
+anterior bastan pares de etiquetas discretas.
+
+\note{Dos trampas}{Una rotación determinista de cuatro estados equiprobables
+conserva dos bits a cualquier retardo, aunque cambia de estado en cada paso.
+Además, $\mathcal L_n=0$ a un retardo dado solo concierne a dos extremos. Hay
+que contrastar las esperas, la dependencia del pasado y los tiempos de primer
+paso con las trayectorias ordenadas.}
+
+\clearpage
+\section{El coste predictivo de una fusión}\label{sec:infomerge}
+
+Supongamos que un cambio de partición fusiona $A,B$ en $U$ en ambos extremos
+de los pares observados. Slonim y Tishby~\cite{aib} utilizan la información
+perdida al fusionar grupos en el método del cuello de botella de información.
+Aquí una misma partición sirve para origen y destino. La pérdida en ambos
+extremos es un caso particular del coagrupamiento basado en teoría de la
+información de Dhillon, Mallela y Modha~\cite{itcc}. Podemos evaluar su
+variación sobre el grafo de la figura~\ref{fig:fluxmerge}.
+
+\subsection{Una actualización exacta en los enlaces incidentes}
+Fijemos $n$ y omitamos su superíndice en los flujos estacionarios. Definimos
+$\phi(x)=x\log_2 x$ con $\phi(0)=0$ y $b(x,y)=\phi(x+y)-\phi(x)-\phi(y)$.
+Ambas marginales son iguales a $\pi$, de modo que
+\[
+ I_n(g)=\sum_{C,D}\phi(f_{CD})-2\sum_C\phi(\pi_C).
+\]
+Sean $S=\{A,B\}$ y $f_{UU}=\sum_{C,D\in S}f_{CD}$. Denotemos por $g'$ la nueva
+asignación. Se cancelan las entradas con ambos extremos fuera de $S$. La
+diferencia exacta en bits por par es
+\begin{equation}
+ \begin{aligned}
+ \Delta I_{A,B}&= I_n(g')-I_n(g)\\
+ &=\sum_{C\notin S}
+     \big[b(f_{AC},f_{BC})+b(f_{CA},f_{CB})\big]\\
+ &\quad+\phi(f_{UU})-\sum_{C,D\in S}\phi(f_{CD})
+                -2b(\pi_A,\pi_B)\ \le 0 .
+ \end{aligned}
+ \label{eq:infogain}
+\end{equation}
+La primera línea de contribuciones combina salidas y llegadas paralelas. La
+siguiente incorpora el bloque interno una sola vez y ajusta ambas marginales.
+El signo se deduce de la desigualdad de procesamiento de datos. Si en los
+pares empíricos difieren las marginales de origen y destino, se sustituye el
+último término por $-b(l_A,l_B)-b(d_A,d_B)$.
+
+\subsection{Ventajas en un grafo disperso}
+Minimizar $-\Delta I_{A,B}$ descarta el menor número de bits posible en este
+paso. Con llegadas y salidas indexadas y una búsqueda eficiente de vecinos
+comunes, el trabajo por evaluación es proporcional al tamaño de las listas
+incidentes de ambos nodos. Incluyamos el coste de construir el índice de
+llegadas. Examinar todos los pares aún puede tener coste cuadrático. Dos nodos
+sin enlace directo pueden predecir destinos similares. Conviene comparar toda
+restricción a pares adyacentes con una búsqueda sin restricciones en un caso
+pequeño.
+
+\note{Una prueba antes de optimizar}{Repitamos la actualización en grafos
+dirigidos con bucles y contrastémosla con el recálculo de las distribuciones
+de ambos extremos tras cada fusión. El apéndice~\ref{sec:checkmerge} hace 1800
+comparaciones. La actualización local es exacta para los flujos dados. Queda
+por evaluar cómo funciona al elegir toda la partición con una estrategia
+voraz.}
+
+\clearpage
+\section{¿Qué podemos fusionar sin perder ni un bit?}\label{sec:lossless}
+
+La pregunta sobre unicidad admite una respuesta precisa para un objetivo
+concreto. Fijemos un retardo positivo $n$ y usemos la ley conjunta
+estacionaria exacta sobre estados de masa positiva. Exijamos $\mathcal
+L_n(g)=0$ en la ec.~\eqref{eq:loss}. ¿Cuál es la partición más gruesa que
+cumple esta condición?
+
+\subsection{Predecir en ambas direcciones}
+Sean $D_+=I(X_0;X_n\mid Y_0)$ y $D_-=I(X_0;X_n\mid Y_n)$. La primera cantidad
+mide qué nos dice aún del futuro el microestado inicial una vez conocido su
+grupo. La segunda plantea la pregunta inversa. Por la regla de la cadena, con
+$Y_k=g(X_k)$,
+\begin{align}
+ \mathcal L_n(g)
+    &=D_+ + I(Y_0;X_n\mid Y_n),\\
+ \max(D_+,D_-)&\le\mathcal L_n(g)\le D_++D_- .
+ \label{eq:directions}
+\end{align}
+Por la desigualdad condicional de procesamiento de datos, el segundo término
+de la primera línea está entre cero y $D_-$. Al intercambiar los extremos se
+obtiene la otra cota inferior. Estos resultados valen incluso si el proceso
+tiene memoria.
+
+Denotemos por $P_i^+$ la fila $\Prob(X_n=\cdot\mid X_0=i)$ y por $P_i^-$ la
+fila $\Prob(X_0=\cdot\mid X_n=i)$. La independencia condicional implica
+\begin{equation}
+ \mathcal L_n(g)=0\ \Longleftrightarrow\
+ \left[g(i)=g(j)\ \Longrightarrow\
+ P_i^+=P_j^+\ \text{y}\ P_i^-=P_j^- \right].
+ \label{eq:rows}
+\end{equation}
+En efecto, $D_+=0$ exactamente cuando cada etiqueta inicial tiene la misma
+fila predictiva que su grupo. El mismo argumento vale para $D_-$. La igualdad
+de ambas filas define clases de equivalencia. Forman la única partición más
+gruesa sin pérdida, salvo el nombre de los grupos. Toda partición sin pérdida
+es un refinamiento suyo.
+
+Por ejemplo, guardemos en cada estado los dos últimos resultados de una moneda
+equilibrada. Un paso lleva $(a,b)$ a $(b,c)$ con una nueva tirada
+independiente $c$. El estado siguiente depende solo de $b$ y el anterior solo
+de $a$. Conservar ambas filas a un paso requiere los cuatro estados. A dos
+pasos basta un grupo. El apéndice~\ref{sec:checkmemory} comprueba este ejemplo
+dirigido.
+
+\subsection{Por qué esto no basta para fijar la resolución temporal}
+Para una cadena de Markov reversible, ambas filas coinciden con la fila
+correspondiente de $T^n$. Por balance detallado, $T$ es semejante a una matriz
+real simétrica y, por tanto, diagonalizable. Para un vector fila $v$ se cumple
+$vT^n=0$ si y solo si $vT=0$ para cualquier entero $n\ge1$. Tomemos
+$v=e_i^{\mathsf T}-e_j^{\mathsf T}$. La partición de la ec.~\eqref{eq:rows} es
+idéntica a todos los retardos positivos finitos. Si $T$ es invertible, cada
+clase contiene un solo estado.
+
+\note{Consecuencias para la búsqueda de cuencas}{En la
+sección~\ref{sec:selection} hay filas exactamente repetidas. En general,
+incluso un modo rápido puede retener algo de información. Midamos cuánta
+capacidad predictiva se sacrifica al retardo elegido y comprobemos la mezcla
+interna por separado. El ruido de muestreo también resta fiabilidad a la
+igualdad exacta de filas observadas como regla de decisión.}
+
+\clearpage
+\section{De un bosque a un ensamble}\label{sec:forest}
+
+Cuando SSD sigue un descenso estricto, cada estado salvo los mínimos locales
+apunta a un sucesor. Los caminos confluyen y terminan en raíces. Un bosque de
+expansión con raíces conserva esta estructura. Cada vértice que no es raíz
+elige un enlace de salida, las raíces carecen de él y se excluyen los ciclos
+dirigidos. Ahora hacemos competir a todos esos bosques.
+
+\subsection{Una escala temporal controla el número de raíces}
+Dadas unas tasas dirigidas no negativas $k_{ij}$, con $i\ne j$, sea $L$ el
+generador por filas con entradas $k_{ij}$ fuera de la diagonal y $-\sum_{j\ne
+i}k_{ij}$ en la diagonal. Para una tasa de parada $q>0$ denotemos por $R(F)$
+el número de raíces. La probabilidad de un bosque $F$
+es~\cite{avena,applications}
+\begin{equation}
+ \Prob_q(F)=\frac{q^{R(F)}}{Z(q)}
+             \prod_{(i,j)\in F}k_{ij},
+ \qquad \tau=\frac1q .
+ \label{eq:law}
+\end{equation}
+Un bosque de $N$ nodos contiene $N-R(F)$ enlaces. Cada peso tiene por tanto
+unidades de tiempo elevado a $-N$. El parámetro $\tau$ es la media del tiempo
+exponencial de parada, independiente del paseo libre en tiempo continuo.
+
+En una cadena discreta usamos el generador auxiliar $L_*=(T-I)/\dt$ en la
+ec.~\eqref{eq:law}. También podemos operar directamente con $T$. Antes de cada
+paso nos detenemos con probabilidad
+\begin{equation}
+ \alpha=\frac{\dt}{\tau+\dt}.
+ \qquad\text{Entonces}\qquad
+ \Exp[\text{pasos hasta la parada libre}]=\frac{1-\alpha}{\alpha}
+ =\frac{\tau}{\dt}.
+ \label{eq:alpha}
+\end{equation}
+En cada visita proponemos ir a $j$ con probabilidad $(1-\alpha)p_{ij}$ o
+detenernos con probabilidad $\alpha$. Son decisiones locales. La probabilidad
+marginal de que un vértice sea raíz depende de todo el grafo. Las permanencias
+consumen pasos y se borran como bucles. Esta construcción define un horizonte
+aleatorio para la cadena observada. En general $\exp(\dt L_*)\ne T$, así que
+$L_*$ puede diferir del generador físico.
+
+\subsection{Algoritmo de Wilson con un tiempo de parada}
+\begin{enumerate}
+ \setlength{\itemsep}{.2em}\setlength{\parskip}{0pt}
+ \item Empezamos con un bosque vacío y elegimos cualquier vértice fuera de él.
+ \item Simulamos la cadena hasta alcanzar el bosque existente o agotar el
+ tiempo. A medida que avanza el paseo, borramos los bucles del camino
+ registrado en orden cronológico. El reloj sigue corriendo.
+ \item Unimos el camino restante al árbol alcanzado. Si el tiempo se agotó
+ antes, convertimos el último vértice en una nueva raíz.
+ \item Repetimos hasta asignar todos los vértices. Muestreamos nuevos bosques
+ para estimar con qué frecuencia dos vértices acaban en el mismo árbol.
+\end{enumerate}
+Es la construcción de Wilson con un vértice absorbente común al que se llega
+con la tasa de parada. Al retirarlo queda una muestra de la
+ec.~\eqref{eq:law}~\cite{wilson,avena,loop}. El algoritmo usa los enlaces de
+salida sin evaluar $Z(q)$. El orden de elección de los orígenes no altera la
+ley del bosque.
+
+\note{Interpretación}{Una raíz muestreada es un lugar de parada aleatorio. Una
+asociación frecuente en muchos bosques merece estudiarse. Ninguna de las dos
+basta para demostrar que exista un mínimo de energía libre o una cuenca
+física.}
+
+\clearpage
+\section{Del descenso local a la acción global del bosque}\label{sec:global}
+
+El coste de un camino en la ec.~\eqref{eq:path} tiene un análogo para el
+bosque completo. Fijemos $u=\tau/\dt>0$ y consideremos solo enlaces
+permitidos. En el modelo discreto con $k_{ij}=p_{ij}/\dt$, el peso sin
+normalizar de un bosque es
+\[
+ q^{R(F)}\prod_{(i,j)\in F} k_{ij}
+   =(\dt)^{-N}u^{-R(F)}\prod_{(i,j)\in F}p_{ij}.
+\]
+El factor $(\dt)^{-N}$ es común a todos los bosques. Por tanto,
+$\Prob_\tau(F)\propto\exp[-\mathcal S_\tau(F)]$, con
+\begin{equation}
+ \boxed{\displaystyle
+ \mathcal S_\tau(F)=-\sum_{(i,j)\in F}\log p_{ij}+R(F)\log u .}
+ \label{eq:forestaction}
+\end{equation}
+Los argumentos de los logaritmos son adimensionales. Cada enlace contribuye
+una sola vez aunque lo recorran los caminos de muchos vértices. Esta acción
+es, salvo una constante, el logaritmo negativo del peso de un objeto
+combinatorio. No presupone ruido débil ni da la probabilidad de una serie
+temporal observada.
+
+\subsection{Dos problemas de optimización}
+\shead{¿Cuál es el bosque más probable?} Añadamos un sumidero común al grafo.
+El enlace $i\to j$ cuesta $-\log p_{ij}$ y el enlace $i\to\mathrm{sink}$
+cuesta $\log u$. De cada vértice debe partir un único camino dirigido al
+sumidero. El problema se resuelve hallando una arborescencia de expansión de
+coste mínimo orientada hacia él. Podemos invertir las flechas si el algoritmo
+usa árboles orientados hacia fuera~\cite{edmonds}. Al quitar el sumidero
+quedan a la vista las raíces. La prohibición de ciclos acopla las decisiones
+locales. Un bosque óptimo puede incluir enlaces ascendentes y puede haber
+varios óptimos.
+
+\shead{¿Cuál es la agrupación más probable?} Sea $\Pi(F)$ la partición
+inducida por un bosque. Una misma agrupación admite distintas raíces y
+topologías de árbol. Para una partición $\mathcal B$ en $k$ grupos, sea
+$W_{\mathcal B}=\sum_{F:\Pi(F)=\mathcal B}\prod_{(i,j)\in F}p_{ij}$. Sumando
+según la ley de los bosques~\cite{loop} obtenemos
+\begin{equation}
+ \Prob_\tau(\Pi=\mathcal B\mid R=k)
+   =\frac{W_{\mathcal B}}
+    {\sum_{\mathcal D:\,|\mathcal D|=k}W_{\mathcal D}} .
+ \label{eq:conditional}
+\end{equation}
+El factor $u^{-k}$ se cancela. Cambiar el horizonte de parada uniforme
+modifica la distribución del número de árboles. Fijado ese número, el cociente
+de probabilidades de dos particiones es independiente del horizonte.
+
+\note{Consecuencias para SSD}{El óptimo global aporta una referencia
+determinista, sujeta a empates. El ensamble tiene en cuenta además la
+multiplicidad. Bajo esta ley, variar $\tau$ no cambia la preferencia entre dos
+particiones con igual número de grupos. La evidencia física debe proceder de
+las probabilidades de transición y de pruebas independientes de relajación.}
+
+\clearpage
+\section{Relación con la jerarquía temporal de 2009}\label{sec:kernel}
+
+Prada-Gracia y colaboradores~\cite{prada} examinan adónde va la probabilidad
+tras un número fijo de pasos. El algoritmo de Wilson permite estudiar un
+observable afín para un número aleatorio de pasos. Mantenemos $T$ con la
+convención de origen primero de la sección~\ref{sec:ssd}. Denotemos la raíz
+del árbol que contiene a $i$ por $r_F(i)$ y definamos
+\[
+ K_\tau(i,j)=\Prob_\tau\{r_F(i)=j\}.
+\]
+Iniciamos el primer paseo en $i$. Como el bosque está vacío, solo el reloj
+puede detener el paseo. Eliminar los bucles conserva el punto final. Por la
+invariancia del algoritmo de Wilson frente al orden inicial, esta marginal es
+válida para cualquier orden~\cite{avena,pilavci}.
+
+\subsection{Una mezcla geométrica de propagadores}
+Sea $G$ el número de pasos de un paseo libre hasta la parada. Con $\alpha$ de
+la ec.~\eqref{eq:alpha}, se tiene $\Prob(G=n)=\alpha(1-\alpha)^n$ para
+$n\ge0$. Al condicionar a $G$ resulta
+\begin{equation}
+ \boxed{\displaystyle
+ K_\tau=\alpha\sum_{n=0}^{\infty}(1-\alpha)^n T^n
+        =[I+u(I-T)]^{-1}=(I-\tau L_*)^{-1}.}
+ \label{eq:kernel}
+\end{equation}
+La inversa sirve como identidad analítica. Muestrear los puntos finales de
+paseos con parada geométrica permite estimar filas de $K_\tau$ sin construir
+la matriz. El observable $T^n$ a retardo fijo de la jerarquía de 2009 y la
+mezcla $K_\tau$ suelen diferir incluso cuando $n=\Exp[G]$. Aplicar una
+asignación no lineal como SSD después de promediar también puede cambiar la
+respuesta.
+
+\subsection{Tres probabilidades que conviene distinguir}
+Para el sistema de cuatro estados tomemos $u=30$. El cálculo directo da
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llr@{}}
+\toprule
+\shead{Suceso} & \shead{Magnitud} & \shead{Probabilidad}\\
+\midrule
+Parar en una visita antes de dar un paso & $\alpha$ & $3.23\%$\\
+El estado 1 es raíz del bosque muestreado & $K_\tau(1,1)$ & $50.20\%$\\
+Los estados 1 y 2 comparten raíz & $\Prob_\tau(r_F(1)=r_F(2))$ & $96.68\%$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+El segundo suceso incluye paseos que vuelven al origen antes de detenerse. El
+tercero depende de la ley conjunta del bosque. Comparar los puntos finales de
+dos paseos independientes con parada estimaría otra magnitud.
+
+\note{Una comprobación que une ambos enfoques}{Un vértice es raíz exactamente
+cuando $r_F(i)=i$. Sumando los indicadores sobre los vértices y tomando la
+esperanza se obtiene $\Exp_\tau[R]=\operatorname{tr}K_\tau$. La traza
+relaciona el muestreo de puntos finales, el conteo de árboles y los modos de
+relajación. Estas operaciones permiten buscar cuencas sin construir una matriz
+densa.}
+
+\clearpage
+\section{¿Qué mide el número de árboles?}\label{sec:spectrum}
+
+Consideremos una cadena finita, irreducible y reversible con generador $L$.
+Sean $0=\lambda_0<\lambda_1\leq\cdots\leq\lambda_{N-1}$ los valores propios de
+$-L$. La identidad matricial de los bosques da la función de partición y la
+función generadora de probabilidades del número de
+raíces~\cite{avena,applications},
+\begin{align}
+ Z(q)&=\det(qI-L)=\prod_{k=0}^{N-1}(q+\lambda_k),\\
+ \Exp_q[z^{R}]&=\frac{Z(zq)}{Z(q)}
+ =\prod_{k=0}^{N-1}\big[(1-b_k)+b_k z\big],
+ \qquad b_k=\frac{q}{q+\lambda_k}.
+\end{align}
+Cada factor $q$ en un término de $Z(q)$ representa una raíz. Al derivar la
+función generadora en $z=1$ obtenemos una identidad útil para el experimento,
+\begin{equation}
+ \boxed{\displaystyle
+ \Exp_q[R]=\sum_{k=0}^{N-1}\frac{1}{1+\tau\lambda_k}}
+ \qquad
+ \operatorname{Var}_q(R)=\sum_{k=0}^{N-1} b_k(1-b_k).
+ \label{eq:roots}
+\end{equation}
+De hecho, $R$ tiene la ley de una suma de variables de Bernoulli
+independientes. Los árboles individuales pueden ser dependientes. En el límite
+de horizontes largos solo contribuye el modo estacionario. Para horizontes muy
+cortos, el número esperado se aproxima a $N$.
+
+\subsection{Tiempos de relajación sin diagonalizar}
+Un modo lento con $\tau\lambda_k\ll1$ aporta casi una unidad. Un modo rápido
+aporta poco. Promediar el número de árboles en varias realizaciones estima
+esta suma espectral ponderada mediante operaciones sobre el grafo disperso.
+Una sola muestra no permite deducir un valor propio individual ni su vector
+propio.
+
+Con datos discretos y $L_*$, un valor propio real $\mu$ de $T$ aporta
+$[1+(\tau/\dt)(1-\mu)]^{-1}$. El tiempo auxiliar $\dt/(1-\mu)$ aproxima el
+tiempo implícito habitual $-\dt/\log\mu$ para un modo lento con valor propio
+positivo próximo a uno. Para los dos pares de la ec.~\eqref{eq:four}, estos
+tiempos valen $500\,\dt$ y $499.5\,\dt$. La distinción importa para modos más
+rápidos.
+
+\subsection{Por qué hay que examinar una meseta}
+Supongamos que una cadena de un millón de estados tiene $999{,}998$ modos
+rápidos con $\tau\lambda_k=10^4$ cada uno. Juntos aportan casi 100 al número
+medio de raíces. Incluso con dos modos lentos muy separados quedaría una
+contribución de fondo grande. Una meseta también puede ocultar cambios de
+pertenencia. Además de contar los árboles, debemos examinar qué nodos siguen
+juntos.
+
+El muestreo de bosques sigue siendo válido para procesos dirigidos
+irreversibles. La interpretación en términos de variables de Bernoulli
+requiere un espectro real no negativo de $-L$. Para modos complejos se
+necesita el tratamiento más general de~\cite{avena}. Las clases cerradas
+desconectadas también cambian el límite a tiempos largos. Un enlace que no se
+haya observado puede simular una separación permanente.
+
+\note{Alcance}{La función generadora describe el número de raíces. Para
+conocer su ubicación y qué nodos se asignan a cada una hacen falta observables
+adicionales. Comparemos las tres magnitudes en grafos pequeños antes de
+extraer conclusiones de la coincidencia de un solo conteo.}
+
+\clearpage
+\studyPart{IV}{Experimentos}{Experimentos exactos y contraejemplos}
+\section{Una ganancia local puede impedir una partición
+mejor}\label{sec:greedy}
+
+Consideremos el siguiente paseo reversible con población uniforme,
+\begin{equation}
+ T=\frac{1}{100}
+ \begin{pmatrix}
+  53&30&12&5\\
+  30&27&31&12\\
+  12&31&27&30\\
+  5&12&30&53
+ \end{pmatrix}.
+ \label{eq:greedy}
+\end{equation}
+Para dos grupos de un solo nodo, la ec.~\eqref{eq:gain} se reduce a
+$(p_{ij}-1/4)/2$. Solo los tres pares consecutivos tienen ganancias positivas.
+El enlace central gana la primera comparación por $0.005$.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\small]
+ \foreach \y/\titletext/\result in
+  {0/Voraz/$r_1=0.180$,-1.5/Óptimo/$r_1=0.200$}{
+   \node[anchor=east,font=\sffamily\bfseries\small] at (-.8,\y) {\titletext};
+   \node[anchor=west] at (9,\y) {\result};
+   \draw[slate,dashed] (0,\y)--(8.1,\y);}
+ \draw[rust,line width=2pt] (2.7,0)--(5.4,0);
+ \draw[sea,line width=2pt] (0,-1.5)--(2.7,-1.5) (5.4,-1.5)--(8.1,-1.5);
+ \foreach \y in {0,-1.5}{
+   \foreach \i in {1,...,4}
+     \node[vertex] at ({2.7*(\i-1)},\y) {\i};
+   \foreach \x/\gain in {1.35/0.025,4.05/0.030,6.75/0.025}
+     \node[above,inner sep=3pt,text=slate] at (\x,\y) {$+\gain$};}
+\end{tikzpicture}
+\end{center}
+\figtext{fig:gain}{Cada fila parte de cuatro grupos de un nodo con
+$r_1=0.150$. Los enlaces continuos indican las fusiones elegidas. Los otros
+tres pares tienen ganancias negativas y se omiten en el dibujo. Todos
+intervienen en el cálculo.}
+
+Una vez formado $\{2,3\}$, incorporar el estado 1 cambiaría el valor en
+$0.025-0.065=-0.040$. Lo mismo ocurre con el estado 4. Unir 1 y 4 supondría
+perder $0.100$. La búsqueda se detiene. En cambio, formar los dos pares
+exteriores suma $0.050$ al valor inicial. El apéndice~\ref{sec:enumerate}
+comprueba las quince particiones. Una búsqueda voraz que solo acepta ganancias
+positivas puede fallar incluso con probabilidades de equilibrio exactas.
+
+\subsection{¿Se resuelve el problema minimizando la pérdida predictiva?}
+Partamos de los mismos cuatro grupos y comparemos las seis fusiones posibles.
+La ec.~\eqref{eq:infogain} también favorece al par central. Su pérdida es de
+$0.05849$ bits por paso, frente a $0.06275$ para cada par exterior. Solo para
+evaluar la búsqueda, exijamos dos grupos.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular*}{.95\linewidth}{@{\extracolsep{\fill}}lr@{}}
+\toprule
+\shead{Partición o restricción} & \shead{Bits retenidos por paso}\\
+\midrule
+Cuatro etiquetas originales & $0.24416$\\
+Mejor bipartición que mantiene unidos 2 y 3 & $0.09222$\\
+Mejor de las siete biparticiones, $\{1,2\},\{3,4\}$ & $0.11871$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+Con ambos criterios la primera fusión impide llegar a la mejor partición
+final. El apéndice~\ref{sec:checkmerge} verifica los valores de información.
+En ambas búsquedas conviene probar qué ocurre al revisar las asignaciones
+previas. Ninguno de estos criterios determina por sí solo el número físico de
+estados.
+
+\clearpage
+\section{¿Recuperan dos árboles los dos pares?}\label{sec:example}
+
+Fijemos $u=\tau/\dt$ para el grafo de la ec.~\eqref{eq:four}. Los valores
+propios de $T$ son $1,0.998,0,0$. La ec.~\eqref{eq:roots} aplicada a $L_*$ da
+\begin{equation}
+ \Exp[R]=1+\frac{1}{1+0.002u}+\frac{2}{1+u}.
+ \label{eq:fourroots}
+\end{equation}
+Escribamos $i\sim_F j$ si $i$ y $j$ pertenecen al mismo árbol. Podemos
+enumerar los 125 bosques con raíces y medir por separado la frecuencia con que
+la partición completa coincide con $\{A,B\}$, independientemente de la
+ubicación de las raíces. El apéndice~\ref{sec:replicate} detalla el cálculo.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+$u$ & $\Exp[R]$ & $\Prob(1\sim_F 2)$ & $\Prob(1\sim_F 3)$ &
+$\Prob(\{A,B\})$\\
+\midrule
+1    & 3.00 & 49.95\% &  0.15\% & 24.90\%\\
+10   & 2.16 & 90.82\% &  1.87\% & 80.86\%\\
+\bfseries 30 & \bfseries 2.01 & \bfseries 96.68\% &
+  \bfseries 5.57\% & \bfseries 88.17\%\\
+100  & 1.85 & 98.93\% & 16.58\% & 81.53\%\\
+1000 & 1.34 & 99.87\% & 66.63\% & 33.20\%\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\refstepcounter{table}\label{tab:pairs}
+{\small\color{slate}\shead{Tabla \thetable.}\enspace Enumeración exacta con
+cifras redondeadas. Las columnas centrales usan dos pares representativos, uno
+de la misma región y otro de regiones distintas.\par}
+
+\begin{center}
+% x = log10(u). Factored forms avoid large intermediate powers in TeX.
+\begin{tikzpicture}[x=2.65cm,y=4.0cm,font=\sffamily\footnotesize,
+  declare function={
+   aa(\t)=1/(1+10^(-\t));
+   bb(\t)=500/(500+10^(\t));
+   both(\t)=aa(\t)^2*(1-bb(\t));
+   shared(\t)=aa(\t)*bb(\t);
+   closep(\t)=both(\t)+shared(\t)*(.999+.0019995*aa(\t));
+   farp(\t)=both(\t)+shared(\t)*(.001+.0019995*aa(\t));
+   exactp(\t)=.998001*aa(\t)^2*bb(\t);
+  }]
+ \foreach \y/\value in {0/0,.25/25,.5/50,.75/75,1/100}{
+   \draw[rulegray] (-1,\y)--(4,\y);
+   \node[left,text=slate] at (-1,\y) {\value\%};}
+ \foreach \x/\tick in {-1/0.1,0/1,1/10,2/100,3/1000,4/10000}{
+   \draw[slate] (\x,0)--++(0,-.025);
+   \node[below=3pt,text=slate] at (\x,0) {\tick};}
+ \draw[slate,densely dotted] (1.47712,0)--(1.47712,1);
+ \node[above,text=slate] at (1.47712,1) {$u=30$};
+ \draw[sea,line width=1.25pt] plot[domain=-1:4,samples=121] (\x,{closep(\x)});
+ \draw[rust,line width=1.25pt,dashed] plot[domain=-1:4,samples=121] (\x,{farp(\x)});
+ \draw[ink,line width=1.45pt] plot[domain=-1:4,samples=121] (\x,{exactp(\x)});
+ \foreach \x/\y in {0/.24900,1/.80862,1.47712/.88175,2/.81528,3/.33200}
+    \fill[ink] (\x,\y) circle[radius=2pt];
+ \node[below=16pt] at (1.5,0) {Tiempo medio de parada $u=\tau/\dt$ \ (escala logarítmica)};
+ \draw[sea,line width=1.25pt] (-1,-.39)--(-.75,-.39);
+ \node[right] at (-.75,-.39) {Mismo par};
+ \draw[rust,line width=1.25pt,dashed] (.57,-.39)--(.82,-.39);
+ \node[right] at (.82,-.39) {Pares distintos};
+ \draw[ink,line width=1.45pt] (2.26,-.39)--(2.51,-.39);
+ \fill[ink] (2.385,-.39) circle[radius=2pt];
+ \node[right] at (2.51,-.39) {Partición exacta};
+\end{tikzpicture}
+\end{center}
+\figtext{fig:scale}{Al alargar el horizonte aumenta la probabilidad de unir
+los miembros de un par. A la larga también se unen pares distintos. La
+probabilidad de la partición correcta alcanza su máximo entre ambos
+regímenes.}
+
+A $30\,\dt$, la probabilidad de tener exactamente dos árboles es $88.70\%$.
+Dados dos árboles, la probabilidad de obtener los dos pares correctos es
+$0.998001/1.004=99.40\%$ para \emph{cualquier} horizonte, según la
+ec.~\eqref{eq:conditional}. El producto da el $88.17\%$ de la tabla. A
+$1000\,\dt$ es casi seguro que los miembros de un par queden unidos, pero la
+partición completa solo aparece una de cada tres veces.
+
+La probabilidad exacta de recuperación es $0.998001u^2/[(1+u)^2(1+0.002u)]$.
+Su máximo se alcanza en $u=(1+\sqrt{4001})/2\simeq32.13$. Este cálculo usa la
+respuesta conocida. Mide la probabilidad de acertar en una sola realización.
+Por sí solo no establece una resolución física ni el rendimiento de un método
+de consenso.
+
+\clearpage
+\section{Refinar sin cambiar la cinética física}\label{sec:refine}
+
+Repitamos la sección~\ref{sec:basin} con $m$ etiquetas intercambiables por
+cuenca. Conservamos la probabilidad $\epsilon=10^{-3}$ de cambiar de cuenca y
+elegimos la nueva etiqueta uniformemente en la cuenca seleccionada. Es un caso
+particular del modelo de dos comunidades estudiado en~\cite{loop}. Aquí
+variamos $m$ con probabilidad total de cambio fija. Si $J_m$ es la matriz con
+todas las entradas iguales a $1/m$, la ley de transición es
+\[
+ T_m=\begin{pmatrix}1-\epsilon&\epsilon\\
+                     \epsilon&1-\epsilon\end{pmatrix}\otimes J_m .
+\]
+Sea cual sea la etiqueta inicial, la siguiente cuenca sigue la misma ley de
+dos estados. La proyección sobre etiquetas de cuenca conserva todas las
+probabilidades conjuntas de esa dinámica. La mezcla interna requiere un paso,
+el tiempo medio de escape es $1000\,\dt$ y el de relajación de las poblaciones
+es $499.5\,\dt$ para cualquier $m$.
+
+\subsection{Conteo de modos rápidos y particiones exactas}
+Hay dos modos constantes por bloques con valores propios $1$ y $1-2\epsilon$.
+Los $d=2m-2$ contrastes internos tienen valor propio cero. Para $u=\tau/\dt$,
+el factor de normalización del bosque con pesos $u p_{ij}$ para los enlaces y
+uno para cada raíz es $D_m(u)=(1+u)^d(1+2\epsilon u)$. Por tanto,
+\begin{equation}
+ \Exp[R]=1+\frac{1}{1+2\epsilon u}+\frac{d}{1+u}.
+ \label{eq:refcount}
+\end{equation}
+Recuperar exactamente los bloques exige un árbol con raíz en cada uno y ningún
+cruce. Por la fórmula de Cayley~\cite{cayley}, cada bloque admite $m^{m-2}$
+árboles de expansión etiquetados y $m$ elecciones de raíz. Cada enlace se
+orienta hacia esa raíz. Multiplicar los pesos de los dos bloques y dividir por
+$D_m$ da
+\begin{equation}
+ P_{\rm exact}(u)=\frac{1}{1+2\epsilon u}
+ \left[\frac{(1-\epsilon)u}{1+u}\right]^d .
+ \label{eq:exactm}
+\end{equation}
+Para $m\ge2$, al anular la derivada logarítmica obtenemos
+$u^2-(d-1)u-d/(2\epsilon)=0$. Denotemos la raíz positiva por $u_*$.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}rrrr@{}}
+\toprule
+$m$ & $\Exp[R]$ para $u=30$ & $u_*$ & $P_{\rm exact}(u_*)$\\
+\midrule
+2    & 2.01  & 32.13   & 88.20\%\\
+5    & 2.20  & 66.84   & 77.70\%\\
+10   & 2.52  & 103.75  & 68.44\%\\
+100  & 8.33  & 428.20  & 27.84\%\\
+1000 & 66.40 & 2411.30 & 1.02\%\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\refstepcounter{table}\label{tab:refine}
+{\small\color{slate}\shead{Tabla \thetable.}\enspace Se deduce de las
+ecs.~\eqref{eq:refcount} y~\eqref{eq:exactm}. Solo cambia la resolución de las
+etiquetas. El apéndice~\ref{sec:checkm} reproduce estos valores.\par}
+
+Para $m=1000$, incluso el horizonte más favorable supera el tiempo medio de
+escape. Esto descarta identificar ese óptimo con el tiempo físico de paso de
+una barrera. Averiguar si muchas realizaciones identifican bien los interiores
+requiere otra prueba.
+
+\clearpage
+\section{¿Qué se conserva bajo el mismo refinamiento?}\label{sec:contrast}
+
+El cálculo anterior sugiere comparar las distribuciones de destinos desde dos
+orígenes. Podemos probarlo exactamente en la misma familia. Definamos
+$D_\tau(i,j)=\tfrac12\sum_x|K_\tau(i,x)-K_\tau(j,x)|$, la distancia de
+variación total entre distribuciones de raíces. Esta magnitud difiere de la
+probabilidad de que $i$ y $j$ compartan árbol.
+
+\subsection{Comparación analítica para dos bloques simétricos}
+Sean $B=I_2\otimes J_m$ el operador que promedia dentro de cada bloque y
+$J=J_{2m}$ el que promedia sobre todas las etiquetas. Las proyecciones sobre
+los tres espacios de modos de $T_m$ dan
+\[
+ K_\tau=J+b(B-J)+a(I-B),\qquad
+ a=\frac{1}{1+u},\qquad b=\frac{1}{1+2\epsilon u}.
+\]
+Para dos etiquetas distintas del mismo bloque, las filas difieren solo en el
+término $aI$. Para etiquetas de bloques opuestos, la diferencia de filas tiene
+un signo en cada bloque, pues $b\ge a$ cuando $0<\epsilon\le1/2$. Su masa
+positiva total es $b$. Por tanto,
+\begin{equation}
+ D_{\rm within}=a,\quad D_{\rm across}=b,\quad
+ D_{\rm across}-D_{\rm within}
+   =\frac{1}{1+2\epsilon u}-\frac{1}{1+u}.
+ \label{eq:tv}
+\end{equation}
+La diferencia es independiente de $m$. Para $0<\epsilon<1/2$, su máximo se
+alcanza en $u=(2\epsilon)^{-1/2}$, aproximadamente $22.36$ en nuestro ejemplo.
+
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\footnotesize]
+ \begin{scope}[x=2.14cm,y=1.35cm]
+   \node[font=\sffamily\small\bfseries] at (1.65,3.98) {Horizonte óptimo de un bosque $u_*$};
+   \foreach \y/\v in {1/10,2/100,3/1000}{
+     \draw[rulegray] (.3,\y)--(3,\y);
+     \node[left] at (.3,\y) {\v};}
+   \foreach \x/\v in {.301/2,1/10,2/100,3/1000}
+     \node[below] at (\x,1) {\v};
+   \draw[slate,dashed] (.3,3)--(3,3);
+   \node[above right,slate] at (.3,3) {Tiempo medio de escape};
+   % Logarithms of the five (m, u*) values in the refinement table.
+   \draw[rust,thick] plot[mark=*,mark size=1.8pt] coordinates {
+     (0.30103,1.50687) (0.69897,1.82505) (1.00000,2.01598) (2.00000,2.63165) (3.00000,3.38225)};
+   \node at (1.65,.44) {Etiquetas por cuenca $m$};
+ \end{scope}
+ \begin{scope}[shift={(9.15,1.35)},x=1.16cm,y=3.40cm]
+   \node[font=\sffamily\small\bfseries] at (1.5,1.18) {Contraste entre leyes de las raíces};
+   \foreach \y in {0,0.5,1}{
+     \draw[rulegray] (-1,\y)--(4,\y);
+     \node[left] at (-1,\y) {\y};}
+   \foreach \x/\v in {-1/0.1,0/1,1/10,2/100,3/1000,4/10000}
+     \node[below] at (\x,0) {\v};
+   \draw[sea,very thick] plot[domain=-1:4,samples=121]
+      (\x,{500/(500+10^(\x))-1/(1+10^(\x))});
+   \fill[sea] (1.34949,.914386) circle[radius=2pt];
+   \draw[slate,dashed] (-1,0)--(4,0);
+   \node[above,slate] at (1.5,0) {Control uniforme};
+   \node at (1.5,-.222) {Horizonte $u=\tau/\dt$};
+ \end{scope}
+\end{tikzpicture}
+\end{center}
+\figtext{fig:contrast}{A la izquierda, el horizonte óptimo de una realización
+cambia con el número de etiquetas (ambos ejes logarítmicos). A la derecha, las
+cinco curvas de la ec.~\eqref{eq:tv} coinciden (eje horizontal logarítmico).
+En el control, $\epsilon=1/2$ y cada paso es una muestra uniforme
+independiente.}
+
+\note{Un posible diagnóstico}{En el control todos los pares tienen igual
+distancia y el contraste se anula. Este resultado aprovecha la simetría del
+ejemplo. En un grafo desconocido podemos comparar distancias a lo largo de
+enlaces observados sin presuponer dos grupos. Estimarlas por muestreo en un
+espacio grande puede ser costoso e introducir sesgo. El horizonte de máximo
+contraste mide la capacidad de distinguir los grupos. El escape debe estimarse
+por separado.}
+
+\clearpage
+\section{Dos cuencas sin fijar su número}\label{sec:selection}
+
+Volvamos a las $2m$ etiquetas de la sección~\ref{sec:refine}. Denotemos los
+bloques físicos por $A,B$ y fijemos $z_i=+1$ en $A$, $z_i=-1$ en $B$ y
+$\lambda=1-2\epsilon$. Consideremos \emph{todas} las particiones disjuntas
+$g$, incluidas la de un nodo por grupo y la de un solo grupo. Usamos la ley
+estacionaria exacta, sin error de muestreo.
+
+\subsection{El máximo a retardo fijo}
+En cada paso, el signo esperado se multiplica por $\lambda$. Dado el nuevo
+signo, todas las etiquetas de ese bloque son equiprobables. Así, para $n\ge1$,
+$(T_m^n)_{ij}=(1+\lambda^n z_i z_j)/(2m)$. Al sumar las probabilidades
+conjuntas dentro de los grupos y restar la referencia de independencia
+obtenemos
+\begin{equation}
+ r_n(g)=\lambda^n\sum_{C\in\mathcal B}
+ \left(\frac{|C\cap A|-|C\cap B|}{2m}\right)^2 .
+ \label{eq:exactscore}
+\end{equation}
+Para $0<\epsilon<1/2$, dividir un grupo mixto en sus dos partes puras aumenta
+estrictamente la suma. Unir dos grupos puros del mismo signo también la
+aumenta. Por tanto, salvo cambios de nombre, el máximo se alcanza únicamente
+en $g_*=\{A,B\}$, con $r_n(g_*)=\lambda^n/2$, independientemente de $m$.
+
+\begin{center}
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+$2m$ & \shead{Particiones} & \shead{Mejor $r_1$} & \shead{Óptimos} &
+\shead{Empates en el control}\\
+\midrule
+4 & 15 & 0.499 & 1 & 15\\
+6 & 203 & 0.499 & 1 & 203\\
+8 & 4140 & 0.499 & 1 & 4140\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\refstepcounter{table}\label{tab:allparts}
+{\small\color{slate}\shead{Tabla \thetable.}\enspace Búsqueda exhaustiva para
+$\epsilon=0.001$ en el apéndice~\ref{sec:enumerate}. Para $\epsilon=1/2$ todas
+las particiones empatan a cero. El control no aporta evidencia a favor de una
+división.\par}
+
+\subsection{¿Cuántos bits predictivos se conservan?}
+En cada paso elegimos de nuevo e independientemente la etiqueta interna. A
+retardos positivos, los extremos solo comparten información por la dependencia
+entre sus bloques. En $n$ pasos el signo cambia con probabilidad
+$a_n=(1-\lambda^n)/2$. Si $h_2(a)=-a\log_2 a-(1-a)\log_2(1-a)$,
+\begin{equation}
+ I(X_0;X_n)=I_n(g_*)=1-h_2(a_n),\qquad \mathcal L_n(g_*)=0 .
+ \label{eq:exactbits}
+\end{equation}
+La entropía marginal baja de $\log_2(2m)$ bits a uno. Todo refinamiento que
+identifique el signo conserva también toda la información predictiva. Mezclar
+signos destruye parte de ella porque predicen signos futuros distintos. Así,
+$g_*$ es la partición más gruesa sin pérdida para esta predicción cuando
+$0<\epsilon<1/2$. En el caso independiente basta una etiqueta.
+
+\subsection{¿Cuánto ahorraría un código exacto?}
+Con un diccionario, la tasa es $1+\log_2 m$ bits por paso. Con dos módulos,
+cada uno tiene frecuencia de salida $\epsilon/2$ y $m$ símbolos de nodo
+equiprobables. La ecuación del mapa de la sección~\ref{sec:compression} da
+\[
+ L_{\rm map}(g_*)=\log_2 m+\epsilon+
+       (1+\epsilon)h_2\!\left(\frac{\epsilon}{1+\epsilon}\right).
+\]
+Para $\epsilon=0.001$ son $\log_2 m+0.0124$ bits por paso. Con independencia
+son $\log_2 m+1.8774$, más que con un solo diccionario. Hemos comparado dos
+longitudes de código posibles. La optimalidad de la ec.~\eqref{eq:exactscore}
+se refiere a otro objetivo.
+
+\clearpage
+\continued{sec:optimaltime}{¿Identifica un óptimo único una escala temporal?}
+
+En la ec.~\eqref{eq:exactscore}, cambiar el retardo modifica la intensidad de
+la señal y conserva el orden de todas las particiones. Incluso para
+$\epsilon=0.49$ siguen ganando los dos bloques, aunque el tiempo medio de
+salida es solo $2.04\,\dt$. Apenas se separa de la mezcla en un paso. La
+unicidad del óptimo por sí sola no demuestra metaestabilidad.
+
+\begin{center}
+\begin{tikzpicture}[x=3.25cm,y=4.25cm,font=\sffamily\footnotesize]
+ \foreach \y/\v in {0/0,.25/0.25,.5/0.5,.75/0.75,1/1}{
+   \draw[rulegray] (0,\y)--(4,\y);
+   \node[left,text=slate] at (0,\y) {\v};}
+ \foreach \x/\v in {0/1,1/10,2/100,3/1000,4/10000}{
+   \draw[slate] (\x,0)--++(0,-.025);
+   \node[below=3pt,text=slate] at (\x,0) {\v};}
+ \draw[slate,densely dotted] (3,0)--(3,1);
+ \node[above,text=slate] at (3,1) {Tiempo medio de salida};
+ \draw[sea,line width=1.4pt] plot[domain=0:4,samples=101]
+    (\x,{0.5+0.5*exp(-(10^(\x))/499.499833)});
+ \draw[ink,line width=1.25pt] plot[domain=0:4,samples=101]
+    (\x,{exp(-(10^(\x))/999.499917)});
+ \draw[rust,dashed,line width=1.3pt] plot[domain=0:4,samples=101]
+    (\x,{0.5*exp(-(10^(\x))/499.499833)});
+ \foreach \y/\c in {.56753/sea,.36770/ink,.06753/rust}
+   \fill[\c] (3,\y) circle[radius=2pt];
+ \node[below=15pt] at (2,0) {Pasos $n$ desde la observación inicial (escala logarítmica)};
+ \draw[sea,very thick] (0,-.38)--(.24,-.38);
+ \node[right] at (.24,-.38) {Mismo bloque};
+ \draw[ink,very thick] (1.27,-.38)--(1.51,-.38);
+ \node[right] at (1.51,-.38) {Sin salida};
+ \draw[rust,dashed,very thick] (2.49,-.38)--(2.73,-.38);
+ \node[right] at (2.73,-.38) {Exceso $r_n(g_*)$};
+\end{tikzpicture}
+\end{center}
+\figtext{fig:persistence}{Para $\epsilon=0.001$, los tres valores marcados son
+$0.568$, $0.368$ y $0.068$. El primero incluye retornos tras escapar. El
+segundo mide la supervivencia hasta el paso $n$. El tercero resta al primero
+la probabilidad $1/2$ de coincidencia entre muestras independientes. El
+refinamiento conserva los tres.}
+
+\subsection{Una sutileza al comparar bosques y retardos fijos}
+Apliquemos la ec.~\eqref{eq:lagscore} con $K_\tau$ de la ec.~\eqref{eq:kernel}
+en lugar del propagador a retardo fijo. Por linealidad,
+\[
+ r(K_\tau,g)=\alpha\left(1-\sum_C\pi_C^2\right)
+                +(1-\alpha)\,r(TK_\tau,g).
+\]
+El primer término procede de detenerse en el paso cero. Incluso con muestras
+independientes, toda partición no trivial da un valor positivo para $\tau$
+finito. Al exigir al menos un paso se obtiene el núcleo de transición
+$TK_\tau$ por la propiedad de falta de memoria. Para $g_*$, el valor
+condicionado es $\lambda/[2(1+2\epsilon u)]$, que se anula en el control
+independiente. Esta comparación se refiere a las marginales de las raíces.
+Condicionar así el paseo modifica la ley conjunta original del bosque.
+
+\note{Comprobación numérica}{Para $n=30$, el par conserva $0.810$ bits de
+información predictiva y $r_{30}=0.471$. Para $n=1000$ aún gana la misma
+partición, pero solo quedan $0.013$ bits. Con datos finitos, la partición
+puede seguir siendo óptima cuando la señal ya es estadísticamente
+indetectable.}
+
+\clearpage
+\section{Las mismas etiquetas pueden ocultar un modo lento}\label{sec:hidden}
+
+En el experimento de refinamiento elegíamos la etiqueta interna de forma
+independiente en cada paso. ¿Qué ocurre si una cuenca propuesta contiene una
+segunda coordenada lenta? Construyamos dos coordenadas binarias
+independientes. La primera, $Y$, etiqueta las cuencas propuestas. La segunda,
+$Z$, distingue dos microestados en cada una. En régimen estacionario las
+cuatro etiquetas son equiprobables.
+\begin{equation}
+ X_k=(Y_k,Z_k),\qquad
+ B(a)=\begin{pmatrix}1-a&a\\a&1-a\end{pmatrix},\qquad
+ T=B(\epsilon)\otimes B(\eta),\quad \epsilon=0.001 .
+ \label{eq:product}
+\end{equation}
+Usamos $g(Y,Z)=Y$ en ambos experimentos. Fijamos $\eta=1/2$ para el interior
+rápido y $\eta=0.001$ para el lento. La secuencia de etiquetas $Y$ tiene
+exactamente la misma ley en ambos. Esto incluye todas las distribuciones de
+tiempos de residencia y cualquier estadístico de las etiquetas propuestas.
+
+\subsection{Cuánta información descarta la proyección}
+Sea $a_n(x)=[1-(1-2x)^n]/2$. La información predictiva del estado completo es
+la suma de dos contribuciones independientes. Por tanto,
+\[
+ I_n(g)=1-h_2(a_n(\epsilon)),\qquad
+ \mathcal L_n(g)=1-h_2(a_n(\eta)).
+\]
+Partamos de cada etiqueta interna de una misma cuenca. Condicionar a la
+supervivencia en ella solo restringe $Y$. La distancia de variación total
+entre las dos distribuciones de supervivientes es $d_A(n)=|1-2\eta|^n$. Ambos
+orígenes dan una probabilidad de salida $e_A(n)=1-(1-\epsilon)^n$.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+\shead{Para $n=30$} & \shead{Interior rápido} & \shead{Interior lento}\\
+\midrule
+Misma cuenca al observar, $q_A$ & 0.971 & 0.971\\
+Exceso de persistencia, $r_n$ & 0.471 & 0.471\\
+Información en $Y$, bits por par & 0.810 & 0.810\\
+Probabilidad de salida, $e_A$ & 0.030 & 0.030\\
+\midrule
+Memoria interna residual, $d_A$ & 0.000 & \textbf{0.942}\\
+Información perdida, bits por par & 0.000 & \textbf{0.810}\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\refstepcounter{table}\label{tab:hidden}
+{\small\color{slate}\shead{Tabla \thetable.}\enspace El
+apéndice~\ref{sec:checkhidden} propaga los cuatro microestados y comprueba las
+fórmulas de forma independiente. En ambos experimentos se evalúa la misma
+partición propuesta, sin optimización alguna.\par}
+
+\note{Un límite a la inferencia}{El proceso proyectado es exactamente
+markoviano en ambos experimentos. Incluso al predecir perfectamente la próxima
+cuenca podemos perder un proceso lento. Para contrastar las dos descripciones
+necesitamos conservar los microestados originales u observables que distingan
+sus interiores.}
+
+\clearpage
+\studyPart{V}{Programa de investigación}{Un programa de investigación para
+Metabasis}
+\section{¿Cuándo llamar cuenca a un grupo?}\label{sec:synthesis}
+
+\note{Hipótesis de trabajo}{A una resolución física dada, buscamos la
+descripción más sencilla que conserve la información predictiva del movimiento
+lento. Aceptamos una cuenca si su interior olvida el punto de partida mucho
+antes del tiempo típico de escape. Cuando las medidas no permitan distinguir
+varias descripciones, presentaremos las alternativas.}
+
+\subsection{Tres preguntas para la misma partición}
+\shead{¿Persiste su identidad?} Evaluemos $r_n$ y cada $q_A(n)$ en un
+intervalo de retardos en torno a $\tobs$. Como control, barajemos las
+observaciones por separado dentro de trayectorias estacionarias comparables.
+Repitamos la búsqueda completa en el control para medir cuánta estructura
+aparente puede extraer la optimización por sí sola. Examinemos los grupos
+pequeños que apenas contribuyen al promedio ponderado por población.
+
+\shead{¿Podemos olvidar las etiquetas internas?} Comparemos la predicción a
+los mismos retardos. Apliquemos el lema~2.1 de Dhillon y
+colaboradores~\cite{itcc} con la misma asignación en ambos extremos. Un
+decodificador predice el siguiente grupo y elige una etiqueta según su ley
+estacionaria condicional. Para $A=g(i)$ y $B=g(j)$,
+\begin{equation}
+ Q_g^{(n)}(j\mid i)=\bar P^{(n)}_{AB}\,\frac{\pi_j}{\pi_B},
+ \qquad
+ \Exp\!\left[\log_2\frac{P^{(n)}_{X_0 X_n}}
+                           {Q_g^{(n)}(X_n\mid X_0)}\right]
+ =\mathcal L_n(g).
+ \label{eq:decoder}
+\end{equation}
+Para verlo, dividamos ambas distribuciones por $\pi_j$. La esperanza del
+logaritmo del cociente entre la primera y la referencia es $I(X_0;X_n)$. Para
+la segunda es $I_n(g)$. Así interpretamos la pérdida de información como coste
+predictivo en bits por par observado.
+
+Ajustemos con segmentos de entrenamiento. Comparemos las puntuaciones
+logarítmicas de dos candidatos sobre los \emph{mismos} pares reservados. Al
+compartir la referencia $\pi_j$, se cancela el factor de la etiqueta fina y
+solo queda estimar $\log_2(\bar P^{(n)}_{AB}/\pi_B)$ para cada candidato.
+Indiquemos el soporte, las etiquetas ausentes del entrenamiento, el suavizado
+y la sensibilidad a estas decisiones. La diferencia de puntuaciones estima el
+rendimiento predictivo relativo. La pérdida absoluta exige una referencia
+fiable a escala fina.
+
+\shead{¿Se mezcla antes de escapar?} Probemos varios orígenes interiores como
+en la tabla~\ref{tab:hidden}. Evaluemos por separado el compromiso en la
+frontera (sección~\ref{sec:hierarchy}). Al comunicar cualquiera de los tres
+tiempos de la sección~\ref{sec:clocks}, indiquemos la ley inicial.
+
+\subsection{Decisión a una resolución dada}
+Comparemos los candidatos con respaldo cinético a un retardo prefijado. Usemos
+datos de validación emparejados para acotar la desventaja predictiva respecto
+al mejor de ellos. Entre los que tengan una cota superior dentro del margen
+declarado $\delta_I$, elijamos los de menos grupos. Verifiquemos la elección
+con trayectorias independientes. Si la cota no es concluyente, la comparación
+queda abierta. Incluso un candidato único debe contrastarse con descripciones
+más finas, como ilustra la tabla~\ref{tab:hidden}. Admitamos empates y la
+posibilidad de que ninguna división esté justificada.
+
+\clearpage
+\section{¿Qué decisiones determinan la resolución?}\label{sec:parameters}
+
+La pregunta científica puede ser tan sencilla como identificar estados
+metaestables distinguibles al cabo de $10\,\mathrm{ns}$. Un buen procedimiento
+explicita las demás decisiones y cómo pueden alterar la respuesta.
+Distinguimos datos experimentales, criterios físicos y controles numéricos.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}
+ >{\raggedright\arraybackslash}p{.233\linewidth}
+ >{\raggedright\arraybackslash}p{.257\linewidth}
+ >{\raggedright\arraybackslash}p{.44\linewidth}@{}}
+\toprule
+\shead{Elección} & \shead{Qué la determina} & \shead{Qué comprobar}\\
+\midrule
+Tiempo de observación $\tobs$ & Pregunta científica & Probar el tiempo
+solicitado o dar los intervalos compatibles. Inferir una barrera requiere
+prefactor y temperatura.\\[6pt]
+Intervalo $\dt$ y mapa de estados & Adquisición de datos y discretización &
+Comparar retardos y refinamientos compatibles. Registrar excursiones sin
+resolver y coordenadas ausentes.\\[6pt]
+Límites de mezcla y salida $\delta_{\rm mix},\delta_{\rm exit}$ & Precisión
+física declarada & Variar por separado la memoria residual y la probabilidad
+de salida toleradas. Indicar las distribuciones iniciales.\\[6pt]
+Pérdida predictiva admisible $\delta_I$ & Precisión en bits por par & Comparar
+candidatos anidados en validación. Dar el intervalo de tolerancias que
+respalda cada número de grupos.\\[6pt]
+Incertidumbre de muestreo & Datos independientes & Fijar confianza y longitud
+de bloque. Repetir la selección al remuestrear. Distinguir la falta de datos
+de la evidencia de intercambio rápido.\\[6pt]
+Horizonte $\tau$, cortes de asociación y MPP, inflación de MCL & Búsqueda de
+candidatos & Explorar intervalos, empates y órdenes de fusión. Comprobar si
+otras búsquedas recuperan los mismos interiores y tiempos físicos.\\[6pt]
+Número de paseos y precisión numérica & Pruebas de convergencia & Aumentar la
+muestra y estrechar las cotas de supervivencia hasta que los cambios sean
+pequeños frente a la precisión fijada. Dar el coste y los casos sin
+resolver.\\
+\bottomrule
+\end{tabular*}
+\endgroup
+
+\subsection{Ejemplo a diez nanosegundos}
+Asignemos $\dt=0.1\,\mathrm{ns}$ a la ec.~\eqref{eq:product}. Entonces
+$n=100$. Ambos experimentos dan $e_A=0.0952$. Las distancias que miden memoria
+son $0$ y $0.8186$. Como ejemplo, tomemos $\delta_{\rm exit}=0.10$ y
+$\delta_{\rm mix}=0.05$. Solo el interior rápido supera ambas pruebas. Si
+reducimos $\delta_{\rm exit}$ a $0.05$, ambos quedan descartados a ese tiempo
+de observación. Estos valores ilustran la sensibilidad del resultado y no
+fijan valores predeterminados para Metabasis.
+
+Si el tiempo solicitado cae entre dos observaciones, indiquemos los retardos
+que lo delimitan y los resultados de ambos. Interpolar exige un modelo
+dinámico explícito. Si los datos admiten varias agrupaciones, demos sus
+intervalos de validez y las fronteras en disputa.
+
+\clearpage
+\section{¿Permiten los datos elegir intervalos de
+resolución?}\label{sec:scales}
+
+¿Dónde buscar cuando aún no hemos elegido la resolución? Una medida a retardo
+fijo puede decaer monótonamente al aumentar el retardo, como en la
+ec.~\eqref{eq:exactscore}. El ensamble de bosques aporta otro estadístico para
+comparar. Para cualquier observable $A(F)$ sin dependencia explícita de $u$,
+derivemos el peso proporcional a $u^{-R(F)}$ de la sección~\ref{sec:global}
+tras normalizarlo. Con $\log u$ el eje horizontal queda adimensional,
+\begin{equation}
+ \frac{d\Exp_\tau[A]}{d\log u}=-\operatorname{Cov}_\tau(A,R),
+ \qquad
+ \boxed{-\frac{d\Exp_\tau[R]}{d\log u}=\Var_\tau(R)} .
+ \label{eq:slope}
+\end{equation}
+La demostración solo usa la ley finita de los bosques con tasa de parada
+común, por lo que también vale para cadenas dirigidas. Una media casi
+constante y una varianza pequeña expresan la misma condición. Contarlas como
+dos señales independientes de metaestabilidad exageraría la evidencia.
+
+\subsection{Por qué puede aparecer un máximo sin que haya cuencas}
+Para cualquier partición alcanzable $\mathcal B$ de tamaño $k$, la derivación
+da
+\[
+ \frac{d\log\Prob_\tau(\Pi=\mathcal B)}{d\log u}=\Exp_\tau[R]-k .
+\]
+Todas las particiones de ese tamaño alcanzan su máximo en el mismo horizonte
+interior, si existe. En el control de cuatro estados con $\epsilon=1/2$, todas
+las filas de $T$ son idénticas. Sin embargo, $\Exp[R]=1+3/(1+u)$ vale dos en
+$u=2$. La partición prefijada en dos pares alcanza ahí su máximo, con
+probabilidad $1/27$. Ajustar el número de árboles basta para generar un
+máximo.
+
+\subsection{Propuesta de búsqueda y aceptación}
+\begin{enumerate}
+ \setlength{\itemsep}{.28em}\setlength{\parskip}{0pt}
+ \item \shead{Explorar.} Variar el retardo físico $t_n$ para MPP, estabilidad,
+ información predictiva y SSD tras propagación. Por separado, muestrear
+ bosques en una malla logarítmica en $u$. Localizar intervalos con
+ asignaciones estables y comprobar si coinciden con mínimos de la varianza del
+ número de árboles.
+ \item \shead{Cuestionar.} Seguir las asignaciones entre horizontes próximos y
+ al remuestrear los datos. Retirar las fronteras propuestas una a una y
+ evaluar de nuevo las regiones unidas. Medir la sensibilidad a los límites de
+ exploración y a todas las tolerancias estadísticas.
+ \item \shead{Calibrar.} Comparar predicción, mezcla y escape en validación
+ como en la sección~\ref{sec:synthesis}. Indicar los intervalos de tiempo en
+ que un conjunto común de regiones cumple los objetivos de precisión. Repetir
+ con las decisiones ya fijadas en segmentos de prueba independientes.
+\end{enumerate}
+
+\note{Qué se podría automatizar}{La exploración puede sugerir dónde buscar sin
+fijar el número de estados. Decidir cuánta memoria residual o cuánto escape se
+admite exige declarar la precisión buscada. Una curva plana o ambigua es un
+resultado válido. El tiempo de parada orienta la búsqueda. El intervalo físico
+requiere una justificación independiente.}
+
+\clearpage
+\section{Cómo proponer núcleos y ponerlos a prueba}\label{sec:proposal}
+
+La siguiente comparación forma parte del plan de investigación. Unos métodos
+proponen interiores y otros asignan todos los estados. Una puntuación por sí
+sola no proporciona un algoritmo de búsqueda. Conservemos cada resultado
+original antes de derivar una partición comparable. La última columna recoge
+qué variar durante el entrenamiento y la validación.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l
+ >{\raggedright\arraybackslash}p{.354\linewidth}
+ >{\raggedright\arraybackslash}p{.338\linewidth}@{}}
+\toprule
+\shead{Método} & \multicolumn{1}{l}{\shead{Qué aporta}} & \multicolumn{1}{l@{}}{\shead{Qué variar}}\\
+\midrule
+SSD & Un camino descendente y su destino & Retardo, empates y límite
+$2D$\\[5pt]
+MPP & Jerarquía de fusiones de estados & Retardo, umbral de la diagonal y
+población mínima\\[5pt]
+MCL & Grupos aislados por expansión e inflación & Inflación, poda y
+tratamiento de los bucles\\[5pt]
+Infomap & Módulos y tasa de codificación de recorridos & Ley del paseo,
+esperas y profundidad del código\\[5pt]
+Markov Stability & Exceso de persistencia de la partición & Retardo, mínimos
+intermedios y orden de búsqueda\\[5pt]
+Agregación predictiva & Bits retenidos por las etiquetas de grupo & Retardo,
+número de etiquetas y sesgo de muestreo\\[5pt]
+Bosques con raíces & Distribución de árboles, raíces y pertenencias &
+Horizonte de parada, refinamiento y error de muestreo\\
+\bottomrule
+\end{tabular*}
+\endgroup
+
+\subsection{Un experimento para separar la búsqueda del criterio}
+Reunamos las particiones de todos los métodos, incluidos los cortes
+intermedios y la referencia de un solo grupo. Evaluemos cada partición a los
+mismos retardos con las ecs.~\eqref{eq:lagscore} y~\eqref{eq:decoder}. En
+grafos pequeños incluyamos el óptimo por búsqueda exhaustiva. Si una búsqueda
+omite una partición mejor según su propio criterio, mejoremos la búsqueda. Si
+el óptimo falla las pruebas cinéticas, examinemos el criterio.
+
+Cuando un método solo proponga núcleos, conservemos las probabilidades de
+compromiso e indiquemos qué fracción de la población tiene asignación ambigua.
+Para comparar podemos elegir el destino de mayor probabilidad de primera
+llegada y fijar una regla de desempate. Repitamos la comparación con
+asignaciones alternativas en los estados dudosos. Distingamos los destinos no
+alcanzados y las observaciones censuradas.
+
+\note{Qué guardar con la red}{Conservemos segmentos ordenados, interrupciones,
+intervalo de muestreo, condiciones iniciales y el mapa de etiquetas originales
+a cada partición evaluada. El grafo de conteos basta para las predicciones del
+modelo. Para contrastar memoria, recruces y supervivencia hacen falta datos
+ordenados o estadísticas de trayectorias recogidas por separado.}
+
+\clearpage
+\continued{sec:forestcores}{De las muestras de bosques a los núcleos
+candidatos}
+
+Los bosques ilustran cómo convertir uno de esos resultados en interiores que
+podamos poner a prueba. Apliquemos la misma validación a los demás candidatos.
+
+\subsection{1. Conservar la escala temporal y comprobar la dinámica}
+Conservemos los conteos dirigidos originales, incluidas las transiciones al
+propio nodo. Establezcamos una ley de transición en estados con datos
+suficientes. Revisemos las clases desconectadas, el tiempo observado en cada
+estado y el sesgo de muestreo. Distingamos el retardo $\dt$ del horizonte del
+bosque $\tau$. Si disponemos de trayectorias, comparemos las probabilidades
+observadas a retardos mayores con las predicciones propagadas y examinemos la
+dependencia del estado anterior. Un grafo de un paso por sí solo no revela
+toda la memoria perdida en la proyección.
+
+\subsection{2. Estimar qué vecinos observados comparten árbol}
+Para cada horizonte generamos $M$ bosques independientes. Guardamos el
+identificador de árbol $r_m(i)$ en la muestra actual y actualizamos un
+contador por par de vecinos observado. El estimador
+\[
+ \widehat a_{ij}(\tau)=
+ \frac1M\sum_{m=1}^M \one\{r_m(i)=r_m(j)\}
+\]
+mide un suceso simétrico incluso en un grafo dirigido. Los paseos conservan
+ambas direcciones por separado. Comparemos $\widehat a_{ij}$ con las
+distancias de la ec.~\eqref{eq:tv} en la prueba de refinamiento. Usemos la
+varianza muestral de $R$ para estimar el opuesto de la pendiente del número
+medio de raíces frente a $\log u$, como en la ec.~\eqref{eq:slope}.
+
+\subsection{3. Buscar núcleos candidatos y explicitar las decisiones}
+Una construcción que podemos probar consiste en añadir enlaces por orden
+decreciente de $\widehat a_{ij}$ y unir componentes conexas con una estructura
+de conjuntos disjuntos (\emph{union--find}). Sigamos las componentes en todo
+el intervalo de asociaciones. Propongamos interiores que persistan al variar
+el umbral de asociación y explorar horizontes próximos. Comprobemos si un
+único puente une grupos por lo demás distintos. Comparemos con el criterio de
+retorno de~\cite{guarnera} y con un bosque de acción mínima de la
+ec.~\eqref{eq:forestaction}. Aún hace falta una regla para elegir interiores
+persistentes. Indiquemos sus tolerancias y cómo cambian los núcleos al
+variarlas.
+
+\subsection{4. Asignar los estados vecinos y evaluar los núcleos}
+Estimemos la probabilidad de compromiso con cada núcleo candidato. Indiquemos
+el destino más probable y el peso de sus alternativas. En trayectorias
+observadas, comparemos también la predicción con el siguiente núcleo visitado.
+Mantengamos las asignaciones débiles como región de transición. En segmentos
+reservados, comparemos la salida de cada cuenca con el compromiso con otro
+núcleo. Midamos qué fracción de las primeras salidas termina en un retorno al
+mismo núcleo.
+
+\note{Cómo interpretar los caminos}{Fijado un destino, comparemos un camino de
+máxima probabilidad con el ensamble condicionado a alcanzarlo. Incluyamos las
+probabilidades de primera llegada a los demás núcleos. Al borrar los bucles de
+un camino del bosque se omiten excursiones y esperas. Contar sus enlaces no
+estima la duración de la transición.}
+
+\clearpage
+\section{De las cuencas propuestas a una jerarquía}\label{sec:hierarchy}
+
+\subsection{Probar varios orígenes en el interior}
+Antes de validar, fijemos una región candidata $A$ y una familia $\mathcal
+U_A$ de distribuciones iniciales en su interior. Cubramos distintas
+subregiones recurrentes, incluidas las pequeñas, y muestreemos la población
+interior. Mantengamos fija la frontera de salida de $A$ para todos los
+orígenes. Para $H=H_{A^c}$ medimos
+\begin{align}
+ d_A(n)&=\max_{\mu,\nu\in\mathcal U_A}
+ \left\|\mathcal L_\mu(X_n\mid H>n)
+       -\mathcal L_\nu(X_n\mid H>n)\right\|_{\TV},\\
+ e_A(n)&=\max_{\mu\in\mathcal U_A} \Prob_\mu(H\le n).
+ \label{eq:exitcheck}
+\end{align}
+La primera cantidad mide cuánto dependen aún los supervivientes de los
+orígenes ensayados. La segunda evita confundir la pérdida rápida de casi todas
+las trayectorias con el equilibrio interno. Indiquemos las distribuciones
+iniciales y el número de supervivientes. En dimensión alta, si es inviable
+estimar las distribuciones completas, fijemos un conjunto de observables. La
+coincidencia en esos observables permite una conclusión más limitada.
+
+Dados los objetivos de precisión $\delta_{\rm mix},\delta_{\rm exit}$,
+conservemos los intervalos de $n\dt$ en los que las cotas superiores de
+incertidumbre de ambas cantidades estén por debajo de sus límites. Un tiempo
+$\tobs$ en el intervalo común a todas las cuencas respalda esa descripción. Si
+faltan supervivientes o quedan sucesos raros sin resolver, el intervalo queda
+indeterminado. Indiquemos cómo cambia la conclusión con ambas tolerancias.
+Solo es válida para los orígenes ensayados. Con una sola población inicial
+interior no hay base para comparar la mezcla.
+
+\subsection{¿Qué implica no observar ninguna salida?}
+Fijemos una distribución inicial y un tiempo de antemano. Supongamos que $M$
+ensayos independientes alcanzan ese tiempo sin salir. Si la probabilidad real
+de salida es $p$, el suceso tiene probabilidad $(1-p)^M$. El límite superior
+unilateral exacto con confianza $1-\alpha$ es, por tanto, $1-\alpha^{1/M}$.
+Con confianza del $95\%$ hacen falta al menos 59 ensayos sin salidas para
+situarlo por debajo de $0.05$. Las ventanas solapadas de una misma trayectoria
+no cuentan como ensayos independientes. Las ventanas censuradas requieren un
+análisis de supervivencia o un diseño con seguimiento completo. Si se prueban
+muchos orígenes, retardos o candidatos, hay que tener en cuenta las
+comparaciones simultáneas al interpretar la ventana de aceptación.
+
+\subsection{Examinar las llegadas y los caminos de transición por separado}
+Para cada clase de entrada midamos la probabilidad de alcanzar el núcleo
+propuesto antes que los demás, el tiempo hasta el compromiso y la probabilidad
+de retorno rápido. Comparemos con las estimaciones de compromiso. Indiquemos
+la población y el flujo de cruce que omiten las pruebas interiores. Si un
+conjunto omitido conserva memoria o actúa como otra trampa, revisemos la
+propuesta. Si solo es ambigua la asignación de la frontera, conservemos los
+núcleos y mostremos la ambigüedad como en la sección~\ref{sec:boundary}.
+
+\clearpage
+\continued{sec:implications}{¿Qué implica la mezcla antes del escape?}
+
+Las pruebas propuestas permiten dos comprobaciones cuantitativas con los
+mismos datos. La primera compara distribuciones de destinos. La segunda
+relaciona la supervivencia con el criterio global sin suponer una dinámica
+markoviana.
+
+\subsection{Predicción desde dos orígenes interiores}
+Sean $\mu,\nu\in\mathcal U_A$ dos leyes iniciales ensayadas. Desde $\mu$,
+denotemos por $p_\mu$ la distribución final completa y por $p_\mu^s$ la de los
+supervivientes. Sean $d=d_A(n)$ y $e=e_A(n)<1$. Desde ambos orígenes sobrevive
+al menos una fracción $1-e$. Así, $p_\mu$ contiene la submedida no negativa
+$(1-e)p_\mu^s$, y lo mismo vale para $\nu$. Por la fórmula de solapamiento de
+la variación total, las dos submedidas comparten al menos una masa
+$(1-e)(1-d)$. Por tanto,
+\begin{equation}
+ \boxed{\|p_\mu-p_\nu\|_{\TV}\le e+(1-e)d .}
+ \label{eq:predictbound}
+\end{equation}
+Esto acota la diferencia de probabilidades de cualquier suceso final dado. Hay
+que controlar las distribuciones de supervivientes. La coincidencia de unas
+pocas medias no justifica una cota en variación total. Las leyes finales
+también pueden ser parecidas si hay salidas frecuentes seguidas de retornos.
+
+\subsection{Tener en cuenta la fracción examinada de cada cuenca}
+Sea $c_A$ la fracción de masa estacionaria de cada grupo en el interior
+examinado. Incluyamos en $\mathcal U_A$ la ley estacionaria condicionada a ese
+interior, con la misma distribución de historias que en el proceso
+estacionario. Si la cobertura es desconocida, tomemos $c_A=0$. Cada
+superviviente aporta una coincidencia al retardo $n$. Para los grupos
+cubiertos se cumple $q_A(n)\ge c_A[1-e_A(n)]$, de donde
+\begin{equation}
+ r_n(g)\ \ge\ \sum_{A:\,c_A>0}\pi_A c_A[1-e_A(n)]-\sum_A\pi_A^2 .
+ \label{eq:coverage}
+\end{equation}
+Con cobertura total de los dos grupos iguales de la tabla~\ref{tab:hidden},
+obtenemos $r_{30}\ge0.47043\ldots$ en ambos experimentos. El valor real
+$0.47085\ldots$ incluye retornos. La diferencia de memoria interna ilustra por
+qué un $r_n$ alto no garantiza mezcla rápida.
+
+\subsection{Comparar las pertenencias antes de fusionar}
+Relacionemos dos descripciones sucesivas $a$ y $b$ mediante la población que
+pasa de cada grupo al siguiente. Para particiones disjuntas podemos usar el
+solapamiento
+\[
+ O_{cd}=\sum_{i\in A_c^{(a)}\cap A_d^{(b)}}\pi_i .
+\]
+Un destino dominante por fila respalda el anidamiento. Varias filas dirigidas
+a una columna sugieren una fusión. Filas divididas pueden indicar fronteras
+móviles o particiones incompatibles. Examinemos allí las probabilidades de
+compromiso y conservemos el grafo de solapamientos si un árbol oculta la
+reasignación.
+
+La ec.~\eqref{eq:aggregate} conserva el flujo a su retardo~\cite{prada}. En
+general, $\bar P^{(n)}\ne(\bar P^{(1)})^n$. En una cadena de Markov hay
+igualdad si todos los miembros de cada grupo tienen las mismas probabilidades
+de pasar a cada grupo de destino. Incluso entonces puede persistir movimiento
+lento oculto, como en la sección~\ref{sec:hidden}.
+
+\note{Dos resultados}{Conservemos la jerarquía temporal con sus intervalos de
+validez y la energética con su definición de barrera, medida de referencia y
+temperatura. Comparemos el orden de las fusiones. Una diferencia puede indicar
+recruces, prefactores distintos o una coordenada lenta oculta.}
+
+\clearpage
+\section{¿Qué refutaría la propuesta?}\label{sec:tests}
+
+\subsection{Experimentos en orden creciente de ambigüedad}
+Probemos cada posible fallo con leyes de transición exactas y después con
+muestras finitas de esas leyes. Ocultemos las etiquetas de referencia durante
+la selección.
+
+\begingroup
+\renewcommand{\arraystretch}{1.12}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}p{.31\linewidth}p{.64\linewidth}@{}}
+\toprule
+\shead{Sistema} & \shead{Fallo que se busca detectar}\\
+\midrule
+Dos pares equipoblados & Los conteos de árboles y las probabilidades de pares
+difieren de la tabla~\ref{tab:pairs} más allá del error de muestreo.\\[3pt]
+Cuatro estados, fusiones rivales & Se atribuye exactitud a la fusión voraz con
+alguno de los dos criterios de la sección~\ref{sec:greedy}.\\[3pt]
+Memoria de cuatro observaciones & Tras superar las dos pruebas de la
+sección~\ref{sec:memory}, se da por válida la predicción de supervivencia sin
+comprobar las trayectorias.\\[3pt]
+Escape heterogéneo & Se confunden los tres tipos de inicio o las cotas
+excluyen el valor exacto de la ec.~\eqref{eq:threeclocks}.\\[3pt]
+Puente simétrico & Un empate oculta la estabilidad de los núcleos o se asigna
+el estado con alta confianza pese a la equiprobabilidad.\\[3pt]
+Control uniforme y un pozo armónico & Se aceptan grupos con tiempos de
+relajación y escape solapados o se interpreta la coincidencia a cero pasos
+como memoria.\\[3pt]
+Dos pozos con rutas paralelas & Dividir una ruta en canales cambia el núcleo
+preferido pese a conservar las probabilidades totales de primera
+llegada.\\[3pt]
+Embudo de seis cuencas de 2009 & Se pierden las seis regiones o sus dos
+familias a resoluciones respaldadas por medidas cinéticas
+independientes.\\[3pt]
+Refinamiento y estados raros & Una subdivisión neutra altera la cinética
+inferida o ponderar por población oculta una trampa rara ya verificada.\\[3pt]
+Ciclo forzado o variable oculta & Se confunde rotación predecible con
+atrapamiento o se atribuye la misma cinética a los dos interiores de la
+tabla~\ref{tab:hidden}.\\
+\bottomrule
+\end{tabular*}
+\endgroup
+
+\subsection{Comparar los métodos con los mismos observables}
+Añadamos a la sección~\ref{sec:proposal} núcleos basados en retornos,
+jerarquías de cortes y un modelo espectral de estados de Markov. En grafos
+manejables usemos algoritmos espectrales dispersos como control. Comparemos
+predicciones en datos reservados, calibración de primeras llegadas,
+supervivencia y sensibilidad al retardo y la discretización. Repitamos el
+análisis del dipéptido de alanina~\cite{prada,gfeller} con una aplicación que
+aporte trayectorias discretas. El motor no requiere coordenadas moleculares.
+
+\subsection{Medir el coste a gran escala}
+El bosque, el paseo y los contadores ocupan $O(N+E)$ para $N$ nodos y $E$
+enlaces dirigidos. Cada muestra añade un recorrido $O(E)$ al paseo. Una
+partición fija de $K$ grupos necesita $O(K)$ contadores de persistencia o
+hasta $O(K^2)$ pares para la información, además de la asignación y el búfer
+de retardo. Midamos enlaces distintos a cada retardo, expansión de MCL, pasos,
+pasadas de supervivencia, fusiones candidatas, tiempo y memoria máxima.
+Procesemos por lotes las $O(NK)$ consultas de compromiso. Contrastemos en
+grafos pequeños.
+
+\note{Decisión previa a la implementación}{Separemos la incertidumbre de
+muestreo, estimada por trayectorias o bloques independientes, del error de
+Monte Carlo a grafo fijo. Si la separación es dudosa, declaremos la escala sin
+resolver. ¿Permiten los datos elegir núcleos sin sustituir la regla $2D$ por
+otro umbral arbitrario?}
+
+\clearpage
+\section{Problemas matemáticos y computacionales
+abiertos}\label{sec:questions}
+
+\subsection{¿Qué permitiría transferir el método a otros sistemas?}
+\shead{Invariancia.} ¿Qué operaciones conmutan con dividir un estado en
+etiquetas estadísticamente intercambiables? Las ecs.~\eqref{eq:tv},
+\eqref{eq:exactscore} y~\eqref{eq:exactbits} dan tres ejemplos positivos en
+una familia simétrica. Probemos divisiones desiguales, poblaciones
+estacionarias no uniformes y difusión interna lenta. Exijamos coherencia solo
+en refinamientos que preserven la cinética observable. Una subdivisión que
+revele dinámica oculta puede cambiar legítimamente la respuesta.
+
+\shead{Identificabilidad.} ¿Permiten los datos elegir núcleos sin fijar su
+número, el umbral de asociación o una raíz preferente? Una varianza pequeña
+del conteo admite muchas asignaciones. Comparemos la ley condicional de las
+particiones a $R$ fijo con la estabilidad de las medidas de retorno y salida.
+Registremos empates y el peso de las regiones de transición sin asignar.
+
+\shead{Calibración temporal.} ¿Puede un estadístico del grafo acotar por
+separado la relajación interna y el escape, con estimaciones de error para
+muestras finitas? Una condición suficiente convertiría un intervalo propuesto
+en una predicción contrastable con trayectorias nuevas. La posición de un
+máximo en $\tau$ no basta.
+
+\subsection{¿Qué haría práctico el método?}
+\shead{Muestreo.} Comparar puntos finales implica distribuciones con muchos
+destinos posibles. La variación total empírica puede ser grande simplemente
+porque dos muestras cortas visitan etiquetas distintas. Midamos este sesgo en
+el control uniforme. Probemos estimadores en subconjuntos prefijados e
+indiquemos cuánta capacidad de discriminación se pierde con cada aproximación.
+
+\shead{Predicción.} ¿Cuántas transiciones independientes respaldan una
+tolerancia de pérdida en bits? Maximizar la información mutua empírica sobre
+muchas particiones premia asociaciones fortuitas. Comparemos las puntuaciones
+del decodificador en datos reservados con las pérdidas conocidas de los
+bloques refinados. Comprobemos la sensibilidad a transiciones sin observar,
+segmentos desiguales y sesgos en los estados iniciales.
+
+\shead{Dirección y memoria.} Comparemos las asignaciones por último y próximo
+núcleo en grafos de sistemas forzados. Un grafo dirigido estático puede
+representar corrientes estacionarias. Si la propia ley de transición cambia
+con el tiempo o el pasado mejora la predicción de primera llegada, el modelo
+estacionario de un paso necesita más información. Conservemos las trayectorias
+para estas pruebas.
+
+\shead{Coste computacional.} ¿Cuándo conviene contar directamente pares a
+cierto retardo, muestrear destinos o propagar distribuciones dispersas?
+Comparemos MPP, cambios locales de estabilidad y bosques muestreados con el
+mismo límite de memoria. Contemos todos los recorridos y remuestreos
+necesarios para validar el resultado.
+
+\note{Primera decisión para Metabasis}{Empecemos con las mismas dos cuencas a
+distintas niveles de discretización y con el control uniforme. Ocultemos la
+ley de intercambio al elegir candidatos. Contrastemos MPP, estabilidad,
+agregación predictiva y muestreo repetido de bosques con los resultados
+exactos. Conservemos SSD clásico como referencia. Antes de comparar a ciegas
+en el embudo, probemos el refinamiento neutro, el control independiente, el
+puente ambiguo y el interior lento que ocultan las etiquetas proyectadas.}
+
+\clearpage
+\renewcommand{\partmark}{Cálculos reproducibles}
+\pdfbookmark[0]{Cálculos reproducibles}{appendices}
+\appendix
+\section{Reproducción del cálculo de cuatro estados}\label{sec:replicate}
+
+Cada vértice se señala a sí mismo para marcar una raíz o apunta a otro
+vértice. De las $4^4=256$ asignaciones, 125 carecen de ciclos no triviales. En
+una asignación válida basta seguir tres punteros para alcanzar una raíz desde
+cualquier vértice. Multiplicar por un mismo factor los pesos de todos los
+bosques en la ec.~\eqref{eq:law} permite usar peso $1$ para las raíces y
+$u\,p_{ij}$ para los enlaces, donde $u=\tau/\dt$. Al sumar resulta
+\[
+ D(u)=(1+u)^2(1+0.002u).
+\]
+La partición $\{A,B\}$ admite cuatro orientaciones. Cada una usa dos enlaces
+de probabilidad $0.4995$. Su numerador es $4(0.4995u)^2=0.998001u^2$. Las
+otras dos curvas de la figura~\ref{fig:scale} se obtienen al sumar sobre todas
+las elecciones de los vértices restantes,
+\begin{align*}
+ D(u)\,\Prob(1\sim_F 2)&=0.999u+1.0009995u^2+0.002u^3,\\
+ D(u)\,\Prob(1\sim_F 3)&=0.001u+0.0029995u^2+0.002u^3 .
+\end{align*}
+
+\subsection{Comprobación independiente con la biblioteca estándar de Python}
+El código numera desde cero y usa pesos enteros escalados por $2000^4$.
+Imprime el horizonte, el número medio de raíces y tres porcentajes en el orden
+de la tabla~\ref{tab:pairs}. La aritmética es exacta hasta presentar el
+resultado. El PDF se compila sin ejecutar el código.
+
+\begingroup
+\small
+\begin{verbatim}
+from itertools import product
+from math import prod
+
+V = range(4)
+for u in (1, 10, 30, 100, 1000):
+    count = total = roots = within = across = exact = 0
+    for p in product(V, repeat=4):
+        r = [p[p[p[i]]] for i in V]
+        if any(p[j] != j for j in r):
+            continue
+        count += 1
+        w = prod(2000 if i == j else
+                 u * (999 if i // 2 == j // 2 else 1)
+                 for i, j in enumerate(p))
+        total += w
+        roots += w * len(set(r))
+        within += w * (r[0] == r[1])
+        across += w * (r[0] == r[2])
+        exact += w * (r[0] == r[1] and r[2] == r[3] and r[0] != r[2])
+    assert count == 125
+    assert total * 500 == 2000**4 * (1 + u)**2 * (500 + u)
+    print(u, round(roots / total, 2),
+          *(round(100 * v / total, 2) for v in (within, across, exact)))
+\end{verbatim}
+\endgroup
+
+La marca de raíz es solo una convención. Las transiciones al propio nodo ya
+intervienen en la normalización de las filas. Añadirlas al bosque como enlaces
+contaría dos veces la espera.
+
+\clearpage
+\section{Refinamiento y control sin cuencas}\label{sec:checkm}
+
+Este segundo cálculo usa la biblioteca estándar de Python y evalúa las
+fórmulas por bloques sin reservar una matriz. Compárese la fila $m=2$ con el
+apéndice~\ref{sec:replicate} y el límite $\epsilon=1/2$ con muestras
+independientes. Tras $m$, las tres primeras columnas numéricas dan el conteo
+medio para $u=30$, el óptimo $u_*$ y el porcentaje de recuperación en ese
+óptimo.
+
+\begingroup
+\small
+\begin{verbatim}
+from math import exp, isclose, log1p, sqrt
+
+def roots(m, e, u):
+    return 1 + 1 / (1 + 2*e*u) + (2*m - 2) / (1 + u)
+
+def optimum(m, e):
+    d = 2*m - 2
+    return (d - 1 + sqrt((d - 1)**2 + 2*d/e)) / 2
+
+def recover(m, e, u):
+    log_edge = log1p(-e) - log1p(1/u)
+    return exp((2*m - 2)*log_edge - log1p(2*e*u))
+
+def contrast(e, u):
+    return 1 / (1 + 2*e*u) - 1 / (1 + u)
+
+e = 0.001
+for m in (2, 5, 10, 100, 1000):
+    u = optimum(m, e)
+    assert isclose(roots(m, e, u), 2)
+    print(m, round(roots(m, e, 30), 2), round(u, 2),
+          round(100 * recover(m, e, u), 2))
+
+assert isclose(recover(2, e, 30), 0.8817474918029566)
+assert isclose(optimum(2, 0.5), 2)
+assert isclose(recover(2, 0.5, 2), 1/27)
+assert all(contrast(0.5, u) == 0 for u in (1, 30, 1000))
+\end{verbatim}
+\endgroup
+
+\subsection{Una segunda vía de comprobación}
+Para $m$ pequeño, construyamos $T_m$ explícitamente. Resolvamos
+$[I+u(I-T_m)]K=I$ y comparemos la traza y las distancias entre filas con las
+ecs.~\eqref{eq:refcount} y~\eqref{eq:tv}. Resolvamos las ecuaciones de primer
+paso con absorción $(I-T_{AA})t=\dt\,\mathbf 1$ para comprobar que se tarda en
+promedio $1000\,\dt$ en alcanzar el otro bloque desde cualquier etiqueta.
+Estos cálculos pequeños emplean matrices como comprobación independiente.
+
+El control resulta especialmente útil para un futuro experimento de
+inferencia. El método debería descartar la interpretación de dos cuencas
+incluso si ajustamos el número medio de árboles a dos exactamente. Una prueba
+basada solo en el conteo aceptaría tanto la señal como el control.
+
+\clearpage
+\section{Comprobación de todas las particiones}\label{sec:enumerate}
+
+El primer vértice recibe la etiqueta cero. Cada vértice posterior puede
+reutilizar una etiqueta o introducir una nueva. Así se visita una sola vez
+cada partición sin distinguir los nombres de los grupos. Para una cadena de
+$N$ estados con poblaciones uniformes y pesos enteros $w_{ij}$ de suma común
+por fila $s$, el código suma $w_{ij}-s/N$ dentro de los grupos. Al dividir por
+$Ns$ se obtiene $r_1$. En estos casos $s/N$ es entero y las comparaciones son
+exactas.
+
+\begingroup
+\small
+\begin{verbatim}
+def partitions(n, g=(0,)):
+    if len(g) == n:
+        yield g
+        return
+    for c in range(max(g) + 2):
+        yield from partitions(n, g + (c,))
+
+def scores(w):
+    n, s = len(w), sum(w[0])
+    assert s % n == 0 and all(sum(row) == s for row in w)
+    assert all(sum(col) == s for col in zip(*w))
+    return {g: sum(w[i][j] - s // n
+                   for i in range(n) for j in range(n) if g[i] == g[j])
+            for g in partitions(n)}
+
+for m, count in [(2, 15), (3, 203), (4, 4140)]:
+    labels = (0,) * m + (1,) * m
+    for p in (999, 500):
+        w = [[p if a == b else 1000 - p for b in labels]
+             for a in labels]
+        r = scores(w)
+        best = max(r.values())
+        winners = [g for g in r if r[g] == best]
+        assert len(r) == count
+        if p == 500:
+            assert best == 0 and len(winners) == count
+        else:
+            assert winners == [labels] and best == 998*m*m
+        print(2*m, count, best / (2000*m*m), len(winners))
+
+r = scores([[53, 30, 12, 5], [30, 27, 31, 12],
+            [12, 31, 27, 30], [5, 12, 30, 53]])
+assert r[0, 1, 2, 3] == 60 and r[0, 1, 1, 2] == 72
+assert r[0, 0, 1, 1] == max(r.values()) == 80
+\end{verbatim}
+\endgroup
+
+Las dos ejecuciones para cada $m$ dan la señal y el control de la
+tabla~\ref{tab:allparts}. Los tres valores finales usan denominador $400$ y
+reproducen la figura~\ref{fig:gain}. La enumeración sirve de referencia en
+grafos pequeños. Su coste crece con los números de Bell.
+
+\clearpage
+\section{Comprobación de los tres tiempos}\label{sec:checktimes}
+
+Reproducimos la ec.~\eqref{eq:threeclocks} y el intervalo de la
+ec.~\eqref{eq:survbounds}. Cada fila del operador restringido contiene pares
+de destino y peso. La masa ausente es la probabilidad de salida. La raíz de
+referencia procede de la ecuación cuadrática de los dos estados internos. La
+iteración solo usa los enlaces.
+
+\begingroup
+\small
+\begin{verbatim}
+from fractions import Fraction as F
+from math import ceil, floor, sqrt
+
+edges = [[(0, 98), (1, 1)], [(0, 1), (1, 50)]]
+def step(v):
+    return [sum(F(w, 100)*v[j] for j, w in row) for row in edges]
+
+v = [F(5100, 99), F(300, 99)]
+assert v == [1 + t for t in step(v)]
+residence = (v[0] + 49*v[1]) / 50
+remaining = sum(v) / 2
+root = 0.74 + sqrt(0.24**2 + 0.01**2)
+lifetime = 1 / (1 - root)
+assert residence == 4 and remaining == F(300, 11)
+assert residence < remaining < lifetime
+print(*(round(float(t), 2) for t in (residence, remaining, lifetime)))
+
+s = [F(1), F(1)]
+for n in range(31):
+    y = step(s)
+    ratios = [a/b for a, b in zip(y, s)]
+    lo, hi = 1/(1-min(ratios)), 1/(1-max(ratios))
+    assert lo <= lifetime <= hi
+    if n in (0, 4, 12, 20, 30):
+        print(n, floor(lo*10000)/10000, ceil(hi*10000)/10000)
+    s = y
+assert hi - lo < F(1, 10000)
+
+# Change the killed operator to the left region of the bridge.
+edges = [[(0, F(999, 10)), (1, F(1, 10))], [(0, 50)]]
+s = [F(1), F(1)]
+for n in range(30):
+    s = step(s)
+assert [round(1-float(x), 4) for x in s] == [0.0144, 0.5069]
+\end{verbatim}
+\endgroup
+
+En el puente, partir del núcleo izquierdo o de la frontera da dos
+probabilidades de salida distintas para la misma región. Las entradas se
+evalúan por separado como en la sección~\ref{sec:hierarchy}.
+
+\clearpage
+\section{Detección de memoria interna oculta}\label{sec:checkhidden}
+
+Usamos los cuatro microestados originales para calcular la información en
+ambas resoluciones. Iniciamos los cálculos de supervivencia en estados
+distintos de la cuenca izquierda. Tras cada paso retiramos la masa exterior a
+la cuenca. El código también comprueba el ejemplo de diez nanosegundos de la
+sección~\ref{sec:parameters}.
+
+\begingroup
+\small
+\begin{verbatim}
+from math import isclose, log2
+
+def bit(a, b, flip):
+    return flip if a != b else 1 - flip
+
+def info(rows):  # Uniform stationary population in this example.
+    k = len(rows)
+    return sum(p*log2(k*p) for row in rows for p in row if p) / k
+
+for eta in (0.5, 0.001):
+    e, V = 0.001, range(4)
+    T = [[bit(i//2, j//2, e)*bit(i%2, j%2, eta) for j in V]
+         for i in V]
+    def advance(x):
+        return [sum(x[i]*T[i][j] for i in V) for j in V]
+
+    P = [[int(i == j) for j in V] for i in V]
+    S = P[:2]
+    for n in range(1, 101):
+        P = [advance(x) for x in P]
+        S = [advance(x)[:2] + [0, 0] for x in S]
+        mass = sum(S[0])
+        d = sum(abs(x-y) for x, y in zip(*S)) / (2*mass)
+        q = sum(P[0][:2])
+        kept = info([[q, 1-q], [1-q, q]])
+        loss = info(P) - kept
+        assert isclose(mass, (1-e)**n)
+        assert isclose(d, (1-2*eta)**n, abs_tol=1e-12)
+        assert isclose(q, (1+(1-2*e)**n)/2)
+        assert isclose(loss, 0 if eta == 0.5 else kept, abs_tol=1e-12)
+        if n in (30, 100):
+            values = q, q-0.5, kept, 1-mass, d, loss
+            print(eta, n, [round(x, 4) for x in values])
+\end{verbatim}
+\endgroup
+
+La salida sigue el orden de las filas de la tabla~\ref{tab:hidden}. La
+distancia condicional usa la masa de supervivencia común a los dos orígenes.
+Si las supervivencias difieren, se normaliza cada fila superviviente por
+separado.
+
+\clearpage
+\section{Comprobación de la actualización local de
+información}\label{sec:checkmerge}
+
+Esta prueba independiente usa conteos enteros sin normalizar. Si
+$W=\sum_{ij}w_{ij}$, el numerador de la información en bits es
+$\sum_{ij}\phi(w_{ij})+\phi(W)-\sum_i\phi(w_{i+})-\sum_j\phi(w_{+j})$. El
+factor $1/W$ es común a ambas particiones. Una función calcula toda la
+información y otra solo modifica los términos afectados por la fusión.
+Ejecútense juntos los dos bloques de este apéndice.
+
+\begingroup
+\small
+\begin{verbatim}
+from itertools import combinations, product
+from math import isclose, log2
+from random import Random
+
+def phi(x):
+    return x*log2(x) if x else 0
+
+def combine(xs):
+    return phi(sum(xs)) - sum(map(phi, xs))
+
+def information(w):
+    W = sum(map(sum, w))
+    cells = sum(phi(x) for row in w for x in row)
+    rows = sum(phi(sum(row)) for row in w)
+    cols = sum(phi(sum(col)) for col in zip(*w))
+    return (cells + phi(W) - rows - cols) / W
+
+def change(w, a, b):
+    block = (a, b)
+    delta = combine([w[i][j] for i in block for j in block])
+    for k in range(len(w)):
+        if k not in block:
+            delta += combine([w[a][k], w[b][k]])
+            delta += combine([w[k][a], w[k][b]])
+    delta -= combine([sum(w[i]) for i in block])
+    delta -= combine([sum(row[i] for row in w) for i in block])
+    return delta / sum(map(sum, w))
+
+def group(w, g):
+    k = max(g) + 1
+    v = [[0]*k for _ in range(k)]
+    for i, row in enumerate(w):
+        for j, x in enumerate(row):
+            v[g[i]][g[j]] += x
+    return v
+\end{verbatim}
+\endgroup
+
+Las matrices densas de la prueba incluyen ceros deliberadamente. Una
+implementación dispersa puede omitir los vecinos ausentes de alguna lista
+porque $b(x,0)=0$, y guardar las sumas por fila, por columna y el total $W$.
+
+\clearpage
+\continued{sec:checkrandom}{Grafos dirigidos y una elección voraz fallida}
+
+Cada uno de los 50 grafos tiene nueve nodos y 36 fusiones posibles. Los ciclos
+dirigidos equilibran las marginales sin imponer simetría por pares. Añadir
+enlaces en grafos alternos da marginales desiguales. La tolerancia del código
+solo afecta a la aritmética en coma flotante.
+
+\begingroup
+\small
+\begin{verbatim}
+rng = Random(731)
+V = range(9)
+checks = 0
+for trial in range(50):
+    w = [[0]*9 for _ in V]
+    for i in V:
+        w[i][i] = rng.randrange(1, 20)
+        w[i][(i+1) % 9] = 5
+    for _ in range(12):
+        a, b, c = rng.sample(V, 3)
+        for i, j in ((a, b), (b, c), (c, a)):
+            w[i][j] += 3
+    if trial % 2:
+        w[0][1] += 7
+    for a, b in combinations(V, 2):
+        g = [a if i == b else i for i in V]
+        diff = information(group(w, g)) - information(w)
+        assert isclose(change(w, a, b), diff, abs_tol=1e-12)
+        assert diff <= 1e-12
+        checks += 1
+assert checks == 1800
+
+w = [[53, 30, 12, 5], [30, 27, 31, 12],
+     [12, 31, 27, 30], [5, 12, 30, 53]]
+cost = {p: -change(w, *p) for p in combinations(range(4), 2)}
+assert min(cost, key=cost.get) == (1, 2)
+r = {(0,)+g: information(group(w, (0,)+g))
+     for g in product(range(2), repeat=3) if any(g)}
+assert len(r) == 7 and max(r, key=r.get) == (0, 0, 1, 1)
+forced = max(x for g, x in r.items() if g[1] == g[2])
+print(information(w), forced, max(r.values()))
+\end{verbatim}
+\endgroup
+
+Los índices empiezan en cero. Por tanto, el par $(1,2)$ corresponde a los
+nodos 2 y 3 de la figura~\ref{fig:gain}. La última línea verifica los tres
+valores de información retenida de la sección~\ref{sec:greedy}.
+
+\clearpage
+\section{Memoria y clases de predicción exacta}\label{sec:checkmemory}
+
+Para la sección~\ref{sec:memory} bastan dos bloques de cuatro signos para
+cubrir una ventana de longitud cuatro en cualquier fase. Los $4\times 2^6=256$
+resultados tienen igual peso. Comprobamos cada terna, incluidas las que saltan
+una observación, y contamos la supervivencia cuando el signo inicial es
+positivo.
+
+\begingroup
+\small
+\begin{verbatim}
+from collections import Counter
+from fractions import Fraction as F
+from itertools import combinations, product
+
+def block(a, b, c):
+    return (a, b, c, a*b*c)
+
+windows = []
+for signs in product((-1, 1), repeat=6):
+    seq = block(*signs[:3]) + block(*signs[3:])
+    windows.extend(seq[i:i+4] for i in range(4))
+assert len(windows) == 256
+for idx in combinations(range(4), 3):
+    triples = Counter(tuple(x[i] for i in idx) for x in windows)
+    assert len(triples) == 8 and set(triples.values()) == {32}
+
+starts = [x for x in windows if x[0] == 1]
+survival = F(starts.count((1, 1, 1, 1)), len(starts))
+assert survival == F(5, 32) and survival != F(1, 2)**3
+\end{verbatim}
+\endgroup
+
+Para la sección~\ref{sec:lossless} cada estado guarda dos tiradas de una
+moneda. Cada entrada de $W$ cuenta los resultados de la siguiente tirada que
+llevan al destino. Las filas y columnas suman dos. Comparar su igualdad
+comprueba exactamente ambas direcciones. Para dos pasos usamos $W^2$.
+
+\begingroup
+\small
+\begin{verbatim}
+def classes(w):
+    return len(set(zip(map(tuple, w), zip(*w))))
+
+pairs = list(product((0, 1), repeat=2))
+w = [[int(i[1] == j[0]) for j in pairs] for i in pairs]
+w2 = [[sum(a*b for a, b in zip(row, col)) for col in zip(*w)]
+      for row in w]
+assert classes(w) == 4 and classes(w2) == 1
+print(survival, classes(w), classes(w2))
+\end{verbatim}
+\endgroup
+
+La predicción hacia delante agruparía los estados con la misma segunda tirada.
+El criterio bidireccional usa la misma asignación en ambos instantes y debe
+preservar también la información de la primera tirada.
+
+\clearpage
+\renewcommand{\partmark}{Referencias}
+\pdfbookmark[0]{Referencias}{references}
+\begingroup
+\begin{thebibliography}{99}
+\label{sec:references}
+\raggedright
+\setlength{\itemsep}{1.05em}
+\setlength{\parskip}{0pt}
+
+\bibitem{prada}
+D. Prada-Gracia, J. G\'omez-Garde\~nes, P. Echenique and F. Falo.
+\emph{Exploring the Free Energy Landscape: From Dynamics to Networks
+and Back}. PLoS Computational Biology \textbf{5}, e1000415 (2009).
+\doi{10.1371/journal.pcbi.1000415}.
+Véanse \href{https://doi.org/10.1371/journal.pcbi.1000415.s001}%
+{\emph{Text S1}} para las pruebas de memoria y
+\href{https://doi.org/10.1371/journal.pcbi.1000415.s002}%
+{\emph{Text S2}}, ec.~(1), figura S3 y tabla S1.
+
+\bibitem{reversible}
+B. Trendelkamp-Schroer, H. Wu, F. Paul and F. No\'e.
+\emph{Estimation and uncertainty of reversible Markov models}.
+Journal of Chemical Physics \textbf{143}, 174101 (2015).
+\doi{10.1063/1.4934536}.
+
+\bibitem{short}
+F. N\"uske, H. Wu, J.-H. Prinz, C. Wehmeyer, C. Clementi and F. No\'e.
+\emph{Markov state models from short non-equilibrium simulations---Analysis
+and correction of estimation bias}. Journal of Chemical Physics
+\textbf{146}, 094104 (2017). \doi{10.1063/1.4976518}.
+
+\bibitem{park}
+S. Park and V. S. Pande.
+\emph{Validation of Markov state models using Shannon's entropy}.
+Journal of Chemical Physics \textbf{124}, 054118 (2006).
+\doi{10.1063/1.2166393}.
+
+\bibitem{darroch}
+J. N. Darroch and E. Seneta.
+\emph{On Quasi-Stationary Distributions in Absorbing Discrete-Time
+Finite Markov Chains}. Journal of Applied Probability \textbf{2},
+88--100 (1965). \doi{10.2307/3211876}.
+
+\bibitem{bianchi}
+A. Bianchi and A. Gaudilli\`ere.
+\emph{Metastable states, quasi-stationary distributions and soft measures}.
+Stochastic Processes and their Applications \textbf{126}, 1622--1680 (2016).
+\doi{10.1016/j.spa.2015.11.015}.
+
+\bibitem{aldous}
+D. Aldous and J. A. Fill.
+\href{https://www.stat.berkeley.edu/users/aldous/RWG/Book_Ralph/Ch3.S6.html}%
+{\emph{Reversible Markov Chains and Random Walks on Graphs}}.
+Capítulo 3, sección 3.6.5 y teorema 3.33 (2002).
+
+\bibitem{perron}
+A. Gautier and F. Tudisco.
+\href{https://ftudisco.github.io/siam-nonlinear-pf-tutorial/ch1/sec1/}%
+{\emph{Applied Nonlinear Perron--Frobenius Theory}}.
+Minicurso de SIAM LA e ILAS (2021). Véanse el caso lineal y
+la fórmula de Collatz--Wielandt.
+
+\bibitem{tpt}
+P. Metzner, C. Sch\"utte and E. Vanden-Eijnden.
+\emph{Transition Path Theory for Markov Jump Processes}.
+Multiscale Modeling \& Simulation \textbf{7}, 1192--1219 (2009).
+\doi{10.1137/070699500}.
+
+\bibitem{landim}
+A. Gaudilli\`ere and C. Landim.
+\emph{A Dirichlet principle for non reversible Markov chains and some
+recurrence theorems}. Probability Theory and Related Fields \textbf{158},
+55--89 (2014). \doi{10.1007/s00440-012-0477-5}.
+
+\bibitem{onsager}
+L. Onsager and S. Machlup.
+\emph{Fluctuations and Irreversible Processes}.
+Physical Review \textbf{91}, 1505--1512 (1953).
+\doi{10.1103/PhysRev.91.1505}.
+
+\bibitem{cameronnotes}
+M. Cameron.
+\href{https://www.math.umd.edu/~mariakc/StochMetAppl/LectureNotes/LDT.pdf}%
+{\emph{An Introduction to the Large Deviation Theory}}.
+Universidad de Maryland, apuntes de MATH858D, secciones 1.2--1.5.
+
+\bibitem{flows}
+M. Cameron and E. Vanden-Eijnden.
+\emph{Flows in Complex Networks: Theory, Algorithms, and Application to
+Lennard-Jones Cluster Rearrangement}.
+Journal of Statistical Physics \textbf{156}, 427--454 (2014).
+\doi{10.1007/s10955-014-0997-8}.
+
+\clearpage
+\noindent\hspace*{-\leftmargin}{\sffamily\LARGE\bfseries Referencias\enspace
+\large\color{slate}continuación}\par\medskip
+
+\bibitem{presse}
+S. Press\'e, K. Ghosh, J. Lee and K. A. Dill.
+\emph{Principles of maximum entropy and maximum caliber in statistical
+physics}. Reviews of Modern Physics \textbf{85}, 1115--1141 (2013).
+\doi{10.1103/RevModPhys.85.1115}.
+
+\bibitem{dixit}
+P. D. Dixit, J. Wagoner, C. Weistuch, S. Press\'e, K. Ghosh and K. A. Dill.
+\emph{Perspective: Maximum caliber is a general variational principle for
+dynamical systems}. Journal of Chemical Physics \textbf{148}, 010901 (2018).
+\doi{10.1063/1.5012990}.
+
+\bibitem{gao}
+Y. Gao, J.-G. Liu and O. Tse.
+\emph{Optimal control formulation of transition path problems for Markov
+jump processes}. Preprint (2023).
+\href{https://arxiv.org/abs/2311.07795}{\textsf{arXiv:2311.07795}}.
+
+\bibitem{dirichlet}
+S. P. Lalley.
+\href{https://galton.uchicago.edu/~lalley/Courses/383/networks.pdf}%
+{\emph{Electrical Networks and Reversible Markov Chains}}.
+Apuntes de la Universidad de Chicago, secciones 1 y 5.
+
+\bibitem{krivov04}
+S. V. Krivov and M. Karplus.
+\emph{Hidden complexity of free energy surfaces for peptide (protein)
+folding}. Proceedings of the National Academy of Sciences \textbf{101},
+14766--14770 (2004). \doi{10.1073/pnas.0406234101}.
+
+\bibitem{krivov06}
+S. V. Krivov and M. Karplus.
+\emph{One-dimensional free-energy profiles of complex systems: progress
+variables that preserve the barriers}. Journal of Physical Chemistry B
+\textbf{110}, 12689--12698 (2006). \doi{10.1021/jp060039b}.
+
+\bibitem{bovier}
+A. Bovier and F. den Hollander.
+\emph{Metastability: A Potential-Theoretic Approach}.
+Grundlehren der mathematischen Wissenschaften \textbf{351}.
+Springer, Cham (2015). \doi{10.1007/978-3-319-24777-9}.
+
+\bibitem{wales}
+D. J. Wales and P. Salamon.
+\emph{Observation time scale, free-energy landscapes, and molecular
+symmetry}. Proceedings of the National Academy of Sciences \textbf{111},
+617--622 (2014). \doi{10.1073/pnas.1319599111}.
+
+\bibitem{guarnera}
+E. Guarnera and E. Vanden-Eijnden.
+\emph{Optimized Markov state models for metastable systems}.
+Journal of Chemical Physics \textbf{145}, 024102 (2016).
+\doi{10.1063/1.4954769}.
+
+\bibitem{gan}
+T. Gan and M. Cameron.
+\emph{A Graph-Algorithmic Approach for the Study of Metastability in
+Markov Chains}. Journal of Nonlinear Science \textbf{27}, 927--972 (2017).
+\doi{10.1007/s00332-016-9355-0}.
+
+\bibitem{mst}
+M. Cameron.
+\emph{Computing the asymptotic spectrum for networks representing energy
+landscapes using the minimum spanning tree}.
+Networks and Heterogeneous Media \textbf{9}, 383--416 (2014).
+\doi{10.3934/nhm.2014.9.383}.
+
+\bibitem{oku}
+T. Okushima, T. Niiyama, K. S. Ikeda and Y. Shimizu.
+\emph{Changes of graph structure of transition probability matrices
+indicate the slowest kinetic relaxations}.
+Physical Review E \textbf{98}, 032304 (2018).
+\doi{10.1103/PhysRevE.98.032304}.
+
+\clearpage
+\noindent\hspace*{-\leftmargin}{\sffamily\LARGE\bfseries Referencias\enspace
+\large\color{slate}continuación}\par\medskip
+
+\bibitem{stock}
+A. Jain and G. Stock.
+\emph{Identifying Metastable States of Folding Proteins}.
+Journal of Chemical Theory and Computation \textbf{8}, 3810--3819 (2012).
+\doi{10.1021/ct300077q}.
+
+\bibitem{mppcode}
+Proyecto MPP.
+\href{https://moldyn.github.io/MPP/algorithm/}%
+{\emph{Algorithm}. Documentación de Most Probable Path}.
+Véanse la medida de similitud basada en probabilidades de transición
+y las reglas de extracción de macroestados del árbol de fusiones.
+
+\bibitem{bowman}
+G. R. Bowman, X. Huang and V. S. Pande.
+\emph{Using generalized ensemble simulations and Markov state models
+to identify conformational states}. Methods \textbf{49}, 197--201
+(2009). \doi{10.1016/j.ymeth.2009.04.013}.
+
+\bibitem{mcl}
+S. van Dongen.
+\href{https://ir.cwi.nl/pub/18026}{\emph{Graph Clustering by Flow Simulation}}.
+Tesis doctoral, Universidad de Utrecht (2000).
+
+\bibitem{gfeller}
+D. Gfeller, P. De Los Rios, A. Caflisch and F. Rao.
+\emph{Complex network analysis of free-energy landscapes}.
+Proceedings of the National Academy of Sciences \textbf{104},
+1817--1822 (2007). \doi{10.1073/pnas.0608099104}.
+
+\bibitem{stability}
+J.-C. Delvenne, S. N. Yaliraki and M. Barahona.
+\emph{Stability of graph communities across time scales}.
+Proceedings of the National Academy of Sciences \textbf{107},
+12755--12760 (2010). \doi{10.1073/pnas.0903215107}.
+
+\bibitem{infomap}
+M. Rosvall and C. T. Bergstrom.
+\emph{Maps of random walks on complex networks reveal community structure}.
+Proceedings of the National Academy of Sciences \textbf{105},
+1118--1123 (2008). \doi{10.1073/pnas.0706851105}.
+
+\bibitem{faccin}
+M. Faccin, M. T. Schaub and J.-C. Delvenne.
+\emph{State Aggregations in Markov Chains and Block Models of Networks}.
+Physical Review Letters \textbf{127}, 078301 (2021).
+\doi{10.1103/PhysRevLett.127.078301}.
+
+\bibitem{spib}
+D. Wang, Y. Qiu, E. R. Beyerle, X. Huang and P. Tiwary.
+\emph{Information Bottleneck Approach for Markov Model Construction}.
+Journal of Chemical Theory and Computation \textbf{20}, 5352--5367 (2024).
+\doi{10.1021/acs.jctc.4c00449}.
+
+\bibitem{aib}
+N. Slonim and N. Tishby.
+\href{https://proceedings.neurips.cc/paper/1999/hash/be3e9d3f7d70537357c67bb3f4086846-Abstract.html}%
+{\emph{Agglomerative Information Bottleneck}}.
+Advances in Neural Information Processing Systems \textbf{12} (1999).
+
+\bibitem{itcc}
+I. S. Dhillon, S. Mallela and D. S. Modha.
+\href{https://www.cs.utexas.edu/~inderjit/public_papers/kdd_cocluster.pdf}%
+{\emph{Information-Theoretic Co-clustering}}.
+Proceedings of the Ninth ACM SIGKDD International Conference on Knowledge
+Discovery and Data Mining, 89--98 (2003). Véase el lema 2.1.
+
+\clearpage
+\noindent\hspace*{-\leftmargin}{\sffamily\LARGE\bfseries Referencias\enspace
+\large\color{slate}continuación}\par\medskip
+
+\bibitem{avena}
+L. Avena, F. Castell, A. Gaudilli\`ere and C. M\'elot.
+\emph{Random Forests and Networks Analysis}.
+Journal of Statistical Physics \textbf{173}, 985--1027 (2018).
+\doi{10.1007/s10955-018-2124-8}.
+
+\bibitem{applications}
+L. Avena and A. Gaudilli\`ere.
+\emph{Two Applications of Random Spanning Forests}.
+Journal of Theoretical Probability \textbf{31}, 1975--2004 (2018).
+\doi{10.1007/s10959-017-0771-3}.
+
+\bibitem{wilson}
+D. B. Wilson.
+\emph{Generating random spanning trees more quickly than the cover time}.
+Proceedings of the 28th Annual ACM Symposium on Theory of Computing,
+296--303 (1996). \doi{10.1145/237814.237880}.
+
+\bibitem{loop}
+L. Avena, A. Gaudilli\`ere, P. Milanesi and M. Quattropani.
+\emph{Loop-erased partitioning of a graph: mean-field analysis}.
+Electronic Journal of Probability \textbf{27}, article 67 (2022).
+\doi{10.1214/22-EJP792}.
+
+\bibitem{edmonds}
+J. Edmonds. \emph{Optimum branchings}.
+Journal of Research of the National Bureau of Standards, Section B
+\textbf{71B}, 233--240 (1967).
+\doi{10.6028/jres.071b.032}.
+
+\bibitem{pilavci}
+Y. Y. Pilavci, P.-O. Amblard, S. Barthelm\'e and N. Tremblay.
+\emph{Smoothing graph signals via random spanning forests}.
+Proceedings of ICASSP, 5630--5634 (2020).
+\href{https://arxiv.org/abs/1910.07963}{\textsf{arXiv:1910.07963}}.
+
+\bibitem{cayley}
+A. Cayley.
+\href{https://rcin.org.pl/impan/Content/143722/PDF/WA35_176630_12807-13_Art895.pdf}%
+{\emph{A theorem on trees}}.
+Quarterly Journal of Pure and Applied Mathematics \textbf{23},
+376--378 (1889).
+\end{thebibliography}
+\endgroup
+
+\subsection{Por dónde empezar una lectura crítica}
+Conviene leer la definición del tiempo de residencia en~\cite{prada} junto con
+la ley inicial de~\cite{aldous}. Compárense el paso (iii.C) y el suplemento
+Text S2 de~\cite{prada} con la regla de fusión de~\cite{stock,mppcode} y la
+dependencia del retardo en~\cite{stability}. Para la compresión, compárese el
+paseo de la figura~1 de~\cite{infomap} con el objetivo predictivo
+de~\cite{faccin} y la pérdida en ambos extremos de~\cite{itcc}. Para los
+bosques, véanse el teorema del número de raíces en~\cite{avena}, el análisis
+de dos comunidades de~\cite{loop} y la identidad de las raíces en la ec.~(5)
+de~\cite{pilavci}.
+
+\subsection{Qué aporta este borrador a la comparación}
+La sección~\ref{sec:memory} muestra una limitación de las pruebas de Text S1.
+Las secciones~\ref{sec:clocks}--\ref{sec:survive} distinguen tres tiempos de
+escape. Las secciones~\ref{sec:infomerge}--\ref{sec:lossless} relacionan una
+actualización local con la descripción más gruesa sin pérdida. Los
+apéndices~\ref{sec:replicate}--\ref{sec:checkmemory} reproducen los ejemplos.
+Sigue abierta la cuestión central. ¿Permite la propuesta de la parte V
+identificar interiores e intervalos de tiempo físico coherentes al analizar
+trayectorias empíricas independientes?
+\label{lastpage}
+\end{document}
