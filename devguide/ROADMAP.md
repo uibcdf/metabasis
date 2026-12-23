@@ -13,6 +13,37 @@ BenchLab references before moving to the next layer.
   `suite.toml` registration) as the core package foundation stabilizes.
 
 ## Milestone 1 — Graph-first `TransitionNetwork`, Rust graph core & discretization
+- [x] Implement [TransitionNetwork construction](TRANSITION_NETWORK.md) from
+  trajectories or an empty graph with `add_transition` and `add_visit`. Verify
+  that overlapping fragments and streamed blocks reproduce the original weights.
+- [x] Support [unique labels](TRANSITION_NETWORK.md#unique-node-labels) and
+  mixed trajectories. Verify that labels keep their IDs across independent
+  rows and streamed blocks and respect explicit IDs in the same batch.
+- [x] Store node counts inline and build the compact incoming index on demand.
+  Verify grouped networks, node removal, independent copying and weight
+  rankings against exact counts and relabeled trajectories.
+- [x] Compact edge references, store short outgoing lists inside nodes and
+  count runs of repeated states. Compare memory, construction, lookup and
+  traversal with [reproducible Rust benchmarks](../benchmarks/layout/README.md).
+- [x] Support `standard`, `compact` and `large` graph storage, independent
+  conversion and overflow checks before counting or merging nodes.
+- [x] Add direct NumPy matrix input, bounded 32-bit conversion, adaptive
+  ID lookup, batched in-place grouping and a native candidate sweep.
+- [x] Benchmark the [HDF5 layout on disk](../benchmarks/h5mtb/README.md)
+  and select [initial compression and chunk sizes](IO.md#disk-benchmarks-and-defaults).
+- [x] Add [optional tracking of original microstates](IO.md#mapping-contract)
+  from construction through growth, grouping, removal and copying.
+- [x] Implement [h5mtb 1.0](H5MTB.md) snapshot transfer, checked storage
+  conversion, continuation, [atomic saves and validation](IO.md#safe-writes-and-validation).
+- [x] Stream [discrete trajectories](IO.md#streaming-trajectory-input) and
+  offset tables. Test [state identity across files](IO.md#state-identity-across-files)
+  and [projection of optional archives](IO.md#optional-trajectories).
+- [x] Add [read-only graph access](IO.md#partial-access-by-node) and repeat
+  the [end-to-end benchmarks](IO.md#delivery-and-acceptance-tests) through
+  the public API, including conversion to and from Rust.
+- [x] Add [bounded NumPy query and traversal APIs](TRANSITION_NETWORK.md#bulk-queries-and-iteration),
+  reverse membership lookup, consistent validation and an observed-edge
+  requirement for kinetic ascent. Measure bulk queries and sparse index writes.
 - Native compact directed weighted graph in Rust (`graph.rs`, $O(|V| + |E|)$)
   with boundary- and gap-safe lagged pair/triple counting (`counting.rs`).
 - Periodic and non-periodic regular grid discretization (`discretization/grid.py`)

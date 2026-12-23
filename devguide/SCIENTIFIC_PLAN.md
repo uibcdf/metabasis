@@ -47,28 +47,33 @@ Its primary objectives are:
 ## 2. Core mathematical objects
 
 ### 2.1 Discrete-time `TransitionNetwork` (primary object)
-Given one or more discrete-state time series $\{x^{(r)}_t\}$ sampled at a lag
-interval $\Delta t$ (with optional frame/trajectory weights and explicit
-segment boundaries), Metabasis constructs a sparse, weighted, directed
-**Transition Network** defined mathematically as in Prada-Gracia et al. (2009):
 
-$$G(\Delta t) = \big(V,\; E,\; \{P_i\}_{i \in V},\; \{P_{ij}\}_{(j \to i) \in E}\big),$$
+The [TransitionNetwork design](TRANSITION_NETWORK.md) specifies how to build
+the graph from microstate IDs or labels sampled at a common interval
+$\Delta t$ or from individual visits and transitions.
 
-where:
-- **Nodes** $i \in V = \{1, \dots, N\}$ represent microscopic cells,
-  microstates, or milestones carrying normalized occupation weights $P_i > 0$
-  ($\sum_{i \in V} P_i = 1$).
-- **Directed edges** $(j \to i) \in E$ store observed transition counts
-  $C_{j \to i}(\Delta t)$ and transition probabilities $P_{ij} = P(i, t+\Delta t \mid j, t)$
-  satisfying $\sum_{i : (j \to i) \in E} P_{ij} = 1$, including self-loops
-  $P_{ii}$.
-- **Detailed balance** $P_{ji} P_i = P_{ij} P_j$ defines the reversible
-  equilibrium regime; driven / non-reversible networks retain their exact
-  asymmetric edge weights without silent symmetrization.
-- **Lazy algebraic views**: sparse matrices (column-stochastic $\mathbf{S}$
-  matching Prada-Gracia Eq. 1 $\vec{v}(t+\Delta t) = \mathbf{S}\vec{v}(t)$, or
-  row-stochastic $\mathbf{T} = \mathbf{S}^\top$) are materialized lazily from
-  the graph's edge list only when needed by algebraic solvers.
+$$G(\Delta t) = \big(V, E, \{w_i\}_{i\in V}, \{w_{i\to j}\}_{(i\to j)\in E}\big).$$
+
+- **Edges** count ordered pairs of consecutive states within continuous
+  segments, including self-loops. Each transition increments its source
+  weight once. The final frame of a segment contributes no automatic visit.
+- **Nodes** have weight $w_i=s_i+v_i$, where $s_i=\sum_j w_{i\to j}$ is the
+  outgoing strength and $v_i$ counts explicit visits without transitions.
+  A destination-only node can have zero weight. For trajectory data alone,
+  $M$ valid frames in $R$ nonempty segments give
+  $\sum_i w_i=\sum_i s_i=M-R$.
+- **Empirical probabilities** use the destination-first subscript convention
+  of Prada-Gracia et al. (2009). For $W_V=\sum_i w_i>0$, the empirical node
+  distribution is $P_i^{\mathrm{obs}}=w_i/W_V$. For $s_i>0$, the transition
+  probability is $P_{ji}^{\mathrm{obs}}=w_{i\to j}/s_i$. Explicit visits
+  affect the node distribution alone.
+- **Stationarity, detailed balance and Markovianity** are separate modeling
+  questions. Raw counts preserve both directions independently. A reversible
+  model with stationary probabilities $\pi$ satisfies
+  $P_{ji}\pi_i=P_{ij}\pi_j$. Empirical occupancies may differ from $\pi$.
+- **Planned algebraic views** use column-stochastic $\mathbf{S}$ as in
+  Prada-Gracia Eq. 1, or row-stochastic $\mathbf{T}=\mathbf{S}^\top$,
+  once a transition law has been specified for every retained state.
 
 In the biomolecular setting (e.g. via `LandscapeMT`), a microscopic
 `TransitionNetwork` over conformational cells or microstates is a
@@ -104,7 +109,8 @@ and externally provided rate graphs can be loaded directly via
     periodicity (e.g., $[-\pi, \pi)$ angular coordinates).
   - Generic clustering on numeric arrays: *k-means* / mini-batch *k-means*,
     *regular-space clustering*, *k-centers*, and *density-peak clustering*.
-  - Acceptance of pre-discretized integer state trajectories from any source.
+  - Acceptance of pre-discretized trajectories of integer state IDs, string
+    labels or both, with a common state assignment across trajectories.
 - **Boundary- and gap-safe graph construction**: count lagged hops
   $(x_t \to x_{t+\tau})$ strictly within continuous segments (never across
   trajectory boundaries, restarts, or `-1` gaps), extract the maximal
