@@ -41,5 +41,15 @@ py-limited-api = "cp311"
 testpaths = ["tests"]
 pythonpath = ["."]
 
+[tool.ruff]
+extend-exclude = [
+    "MOLSYSSUITE_GUIDE.md",
+    "SMONITOR_GUIDE.md",
+    "DEPDIGEST_GUIDE.md",
+    "ARGDIGEST_GUIDE.md",
+    "PYUNITWIZARD_GUIDE.md",
+    "ACKREDIT_GUIDE.md",
+]
+
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I"]
