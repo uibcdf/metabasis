@@ -1,5 +1,7 @@
 # Metabasis
 
+[![MolSysSuite: Scientific Component](https://img.shields.io/badge/MolSysSuite-scientific%20component-0b7285?labelColor=24292f)](https://github.com/uibcdf/molsyssuite/blob/main/devguide/repository_badges.md#scientific-component)
+
 **Metabasis** (*μετάβασις*, Greek for *transition*) is a Python/Rust library
 for **graph-first transition networks** built from stochastic trajectories to
 uncover metastable basins, kinetic hierarchies, free-energy disconnectivity,
