@@ -12,6 +12,17 @@ def test_dependencies():
         assert by_name[lib] == "hard"
 
 
+def test_suite_dependencies_advertise_only_the_uibcdf_channel():
+    dependencies = mtb.dependency_info(format="dict")["dependencies"]
+    routes = {entry["library"]: entry["install"] for entry in dependencies}
+    for name in ("argdigest", "depdigest", "pyunitwizard", "smonitor", "ackredit"):
+        assert routes[name] == {
+            "conda": f"conda install -c uibcdf {name}",
+            "pypi": None,
+        }
+    assert routes["numpy"]["pypi"] == "pip install numpy"
+
+
 def test_optional_attribution():
     ackredit = pytest.importorskip("ackredit")
     with ackredit.session():

@@ -8,8 +8,9 @@ LIBRARIES = {
     **{
         name: {
             "type": "soft" if name == "ackredit" else "hard",
+            "pypi": None,
             "conda": name,
-            "conda_channel": "uibcdf",
+            "channel": "uibcdf",
         }
         for name in ("argdigest", "depdigest", "pyunitwizard", "smonitor", "ackredit")
     },
